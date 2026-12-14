@@ -11,7 +11,7 @@ class MyBagScreen extends StatefulWidget {
 class _MyBagScreenState extends State<MyBagScreen> {
   final MeProfileStateStore _store = MeProfileStateStore.instance;
 
-  final List> _bagItems = [
+  final List _bagItems = [
     {'title': 'Royal Gold', 'type': 'Avatar Frame', 'days': '7 Days left'},
     {'title': 'Neon Cyan', 'type': 'Avatar Frame', 'days': '14 Days left'},
     {'title': 'Rose Love', 'type': 'Avatar Frame', 'days': 'Permanent'},
@@ -42,7 +42,7 @@ class _MyBagScreenState extends State<MyBagScreen> {
         padding: const EdgeInsets.all(16),
         itemCount: _bagItems.length,
         itemBuilder: (context, index) {
-          final item = _bagItems[index];
+          final item = _bagItems[index] as Map<String, String>;
           final title = item['title']!;
           final isEquipped = _store.selectedFrameName == title;
 
