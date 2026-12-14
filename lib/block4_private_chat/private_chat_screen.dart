@@ -22,7 +22,7 @@ class PrivateChatScreen extends StatefulWidget {
 class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   bool _isEmojiPickerVisible = false;
-  late final ValueNotifier<ChatMessageList> _messagesNotifier;
+  late final ValueNotifier _messagesNotifier;
 
   final List<String> _emojis = [
     '😊', '😂', '😍', '😲', '😢', '😡', '😎', '🔥',
@@ -264,14 +264,15 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             ),
           ),
           Expanded(
-            child: ValueListenableBuilder<ChatMessageList>(
+            child: ValueListenableBuilder(
               valueListenable: _messagesNotifier,
               builder: (context, messages, _) {
+                final list = messages as List;
                 return ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: messages.length,
+                  itemCount: list.length,
                   itemBuilder: (context, index) {
-                    final msg = messages[index];
+                    final msg = list[index] as Map;
                     final isUser = msg['sender'] == 'user';
                     final isAudio = msg['type'] == 'audio';
 
@@ -436,3 +437,4 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     );
   }
 }
+
