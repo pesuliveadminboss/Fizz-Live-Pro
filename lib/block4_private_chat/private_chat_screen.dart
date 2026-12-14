@@ -26,7 +26,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _isEmojiPickerVisible = false;
 
-  final List> _messages = [
+  final _messages = [
     {
       'sender': 'streamer',
       'text': 'Hi! Welcome to my private chat ✨',
@@ -34,7 +34,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     },
   ];
 
-  final List<String> _emojis = [
+  final _emojis = [
     '😊',
     '😂',
     '😍',
@@ -61,9 +61,16 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
           ChatSyncStore.instance.threadNotifierFor(widget.streamerName);
       final existing = storeNotifier.value;
       if (existing is List && existing.isNotEmpty) {
-        _messages
-          ..clear()
-          ..addAll(existing.map((e) => Map<String, dynamic>.from(e as Map)));
+        _messages.clear();
+        for (final item in existing) {
+          if (item is Map) {
+            _messages.add({
+              'sender': '${item['sender'] ?? 'streamer'}',
+              'text': '${item['text'] ?? ''}',
+              'type': '${item['type'] ?? 'text'}',
+            });
+          }
+        }
       }
     } catch (_) {}
   }
@@ -80,7 +87,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     final textToSend = rawText.trim();
     if (textToSend.isEmpty) return;
 
-    final newMessage = <String, dynamic>{
+    final newMessage = {
       'sender': 'user',
       'text': textToSend,
       'type': type,
@@ -122,7 +129,9 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
 
       final fileLabel = pickedFile.name.isNotEmpty
           ? pickedFile.name
-          : (source == ImageSource.camera ? 'camera_photo.jpg' : 'gallery_photo.jpg');
+          : (source == ImageSource.camera
+              ? 'camera_photo.jpg'
+              : 'gallery_photo.jpg');
 
       final displayText = source == ImageSource.camera
           ? '[Camera Photo 📷: $fileLabel]'
@@ -142,7 +151,11 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to open ${source == ImageSource.camera ? 'camera' : 'gallery'}: $e')),
+        SnackBar(
+          content: Text(
+            'Unable to open ${source == ImageSource.camera ? 'camera' : 'gallery'}: $e',
+          ),
+        ),
       );
     }
   }
@@ -464,7 +477,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                         ],
                         Flexible(
                           child: Text(
-                            msg['text'] as String? ?? '',
+                            '${msg['text'] ?? ''}',
                             style: const TextStyle(
                                 color: Colors.white, fontSize: 13),
                           ),
