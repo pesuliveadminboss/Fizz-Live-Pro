@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'me_profile_state_store.dart';
-import 'me_profile_header_cards.dart';
-import 'me_profile_action_grid.dart';
 import 'profile_avatar_frame_widget.dart';
 import 'user_streamer_profile_detail_screen.dart';
 import 'likes_stats_screen.dart';
@@ -67,6 +65,115 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
     }
   }
 
+  Widget _buildWalletRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () => _openRoute(const MyGemsAndRechargeScreen()),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1D1B36),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'My Gems',
+                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${_store.gemsBalance}',
+                    style: const TextStyle(
+                      color: Colors.amber,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _store.hasMonthlyCard ? 'Monthly Card Active' : 'Recharge',
+                    style: const TextStyle(color: Colors.white54, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: InkWell(
+            onTap: () => _openRoute(const BeansCenterIncomeScreen()),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1D1B36),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'My Beans',
+                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${_store.beansBalance}',
+                    style: const TextStyle(
+                      color: Colors.cyanAccent,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Income & Rewards',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuickMenuCard({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B192B),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: ListTile(
+        leading: Icon(icon, color: iconColor),
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+        onTap: onTap,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final displayName = _hub.activeUserName.trim().isNotEmpty
@@ -102,7 +209,8 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: InkWell(
-                    onTap: () => _openRoute(const UserStreamerProfileDetailScreen()),
+                    onTap: () =>
+                        _openRoute(const UserStreamerProfileDetailScreen()),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -167,25 +275,49 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          MeProfileHeaderCards(
-            gemsBalance: _store.gemsBalance,
-            beansBalance: _store.beansBalance,
-            hasMonthlyCard: _store.hasMonthlyCard,
-            onGemsTap: () => _openRoute(const MyGemsAndRechargeScreen()),
-            onMonthlyCardTap: () => _openRoute(
-              const MyGemsAndRechargeScreen(focusMonthlyCard: true),
-            ),
-            onBeansTap: () => _openRoute(const BeansCenterIncomeScreen()),
-          ),
+          _buildWalletRow(),
           const SizedBox(height: 14),
-          MeProfileActionGrid(
-            onLikesTap: () => _openRoute(const LikesStatsScreen()),
-            onSvipTap: () => _openRoute(const SvipScreen()),
-            onLevelTap: () => _openRoute(const MyLevelScreen()),
-            onBagTap: () => _openRoute(const MyBagScreen()),
-            onSignInTap: () => _openRoute(const SignInAndRewardScreen()),
-            onPaymentTap: () => _openRoute(const PaymentDetailsScreen()),
-            onSettingsTap: () => _openRoute(const MeSettingsScreen()),
+          _buildQuickMenuCard(
+            icon: Icons.favorite,
+            iconColor: Colors.pinkAccent,
+            title: 'Likes & Stats',
+            onTap: () => _openRoute(const LikesStatsScreen()),
+          ),
+          _buildQuickMenuCard(
+            icon: Icons.workspace_premium,
+            iconColor: Colors.amber,
+            title: 'SVIP',
+            onTap: () => _openRoute(const SvipScreen()),
+          ),
+          _buildQuickMenuCard(
+            icon: Icons.trending_up,
+            iconColor: Colors.cyanAccent,
+            title: 'My Level',
+            onTap: () => _openRoute(const MyLevelScreen()),
+          ),
+          _buildQuickMenuCard(
+            icon: Icons.backpack,
+            iconColor: Colors.purpleAccent,
+            title: 'My Bag',
+            onTap: () => _openRoute(const MyBagScreen()),
+          ),
+          _buildQuickMenuCard(
+            icon: Icons.card_giftcard,
+            iconColor: Colors.orangeAccent,
+            title: 'Daily Sign-in & Rewards',
+            onTap: () => _openRoute(const SignInAndRewardScreen()),
+          ),
+          _buildQuickMenuCard(
+            icon: Icons.payment,
+            iconColor: Colors.greenAccent,
+            title: 'Payment Details',
+            onTap: () => _openRoute(const PaymentDetailsScreen()),
+          ),
+          _buildQuickMenuCard(
+            icon: Icons.settings,
+            iconColor: Colors.amber,
+            title: _hub.tr('settings'),
+            onTap: () => _openRoute(const MeSettingsScreen()),
           ),
         ],
       ),
