@@ -7,6 +7,7 @@ import '../block11_games/games_hub_screen.dart';
 import '../block4_private_chat/chat_sync_store.dart';
 import '../block4_private_chat/private_chat_screen.dart';
 import '../block12_me_profile/me_profile_screen.dart';
+import '../block12_me_profile/settings_hub_store.dart';
 
 class MainShellNavigation extends StatefulWidget {
   const MainShellNavigation({super.key});
@@ -17,6 +18,25 @@ class MainShellNavigation extends StatefulWidget {
 
 class _MainShellNavigationState extends State<MainShellNavigation> {
   int _currentIndex = 0;
+  final SettingsHubStore _hub = SettingsHubStore.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _hub.stateRevision.addListener(_onLanguageOrHubUpdated);
+  }
+
+  @override
+  void dispose() {
+    _hub.stateRevision.removeListener(_onLanguageOrHubUpdated);
+    super.dispose();
+  }
+
+  void _onLanguageOrHubUpdated() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   List _messagesStreamers() {
     return [
@@ -61,11 +81,11 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 10),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             child: Text(
-              'Messages',
-              style: TextStyle(
+              _hub.tr('messages'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -195,33 +215,34 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
         type: BottomNavigationBarType.fixed,
         onTap: (val) => setState(() => _currentIndex = val),
         items: [
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.thumb_up),
-            label: 'For You',
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.thumb_up),
+            label: _hub.tr('for_you'),
           ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.people),
-            label: 'Follow',
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.people),
+            label: _hub.tr('follow'),
           ),
           if (isFemaleStreamer)
             const BottomNavigationBarItem(
               icon: Icon(Icons.live_tv, color: Colors.pinkAccent),
               label: 'Go Live',
             ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.games),
-            label: 'Game',
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.games),
+            label: _hub.tr('game'),
           ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.message),
-            label: 'Messages',
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.message),
+            label: _hub.tr('messages'),
           ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Me',
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.person),
+            label: _hub.tr('me'),
           ),
         ],
       ),
     );
   }
 }
+
