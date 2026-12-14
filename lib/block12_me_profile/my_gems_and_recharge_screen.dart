@@ -17,7 +17,7 @@ class MyGemsAndRechargeScreen extends StatefulWidget {
 class _MyGemsAndRechargeScreenState extends State<MyGemsAndRechargeScreen> {
   final MeProfileStateStore _store = MeProfileStateStore.instance;
 
-  final List> _packs = [
+  final List _packs = [
     {'gems': 500, 'price': '₹99'},
     {'gems': 1200, 'price': '₹199'},
     {'gems': 3000, 'price': '₹499'},
@@ -147,8 +147,8 @@ class _MyGemsAndRechargeScreenState extends State<MyGemsAndRechargeScreen> {
           ),
           const SizedBox(height: 10),
           ..._packs.map((pack) {
-            final int gems = pack['gems'] as int;
-            final String price = pack['price'] as String;
+            final int gems = int.tryParse('${pack['gems']}') ?? 0;
+            final String price = '${pack['price']}';
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               decoration: BoxDecoration(
