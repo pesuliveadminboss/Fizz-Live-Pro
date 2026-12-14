@@ -4,7 +4,7 @@ import '../block12_me_profile/settings_hub_store.dart';
 
 class PrivateChatScreen extends StatefulWidget {
   final String streamerName;
-  final Map? streamerProfile;
+  final dynamic streamerProfile;
 
   const PrivateChatScreen({
     super.key,
@@ -40,8 +40,21 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     }
   }
 
+  dynamic _readProfileField(String fieldName) {
+    final profile = widget.streamerProfile;
+    if (profile == null) return null;
+    if (profile is Map) {
+      return profile[fieldName];
+    }
+    try {
+      if (fieldName == 'name') return profile.name;
+      if (fieldName == 'id') return profile.id;
+    } catch (_) {}
+    return null;
+  }
+
   String _targetKey() {
-    final pName = widget.streamerProfile?['name'];
+    final pName = _readProfileField('name');
     if (pName != null && '$pName'.trim().isNotEmpty) {
       return '$pName'.trim();
     }
@@ -92,9 +105,9 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
 
   void _blockCurrentUser() {
     final key = _targetKey();
-    final idVal = widget.streamerProfile?['id'] != null
-        ? '${widget.streamerProfile!['id']}'
-        : key;
+    final rawId = _readProfileField('id');
+    final idVal =
+        rawId != null && '$rawId'.trim().isNotEmpty ? '$rawId'.trim() : key;
 
     showDialog(
       context: context,
