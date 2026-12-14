@@ -26,14 +26,29 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   late final ValueNotifier _messagesNotifier;
 
   final List<String> _emojis = [
-    '😊', '😂', '😍', '😲', '😢', '😡', '😎', '🔥',
-    '❤️', '👍', '💋', '🎉', '✨', '🌹', '💎', '🎁'
+    '😊',
+    '😂',
+    '😍',
+    '😲',
+    '😢',
+    '😡',
+    '😎',
+    '🔥',
+    '❤️',
+    '👍',
+    '💋',
+    '🎉',
+    '✨',
+    '🌹',
+    '💎',
+    '🎁',
   ];
 
   @override
   void initState() {
     super.initState();
-    _messagesNotifier = ChatSyncStore.instance.threadNotifierFor(widget.streamerName);
+    _messagesNotifier =
+        ChatSyncStore.instance.threadNotifierFor(widget.streamerName);
   }
 
   @override
@@ -106,7 +121,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Camera permission needed to open camera')),
+        const SnackBar(
+            content: Text('Camera permission needed to open camera')),
       );
     }
   }
@@ -185,7 +201,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return Container(
           padding: const EdgeInsets.all(16),
           height: 280,
@@ -197,7 +213,11 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                 children: const [
                   Text(
                     'Send Gift to Streamer 🎁',
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   Icon(Icons.diamond, color: Colors.amber),
                 ],
@@ -212,7 +232,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     _buildGiftItem('🌹 Rose', '10 Gems', Colors.redAccent),
                     _buildGiftItem('💍 Ring', '100 Gems', Colors.blueAccent),
                     _buildGiftItem('👑 Crown', '500 Gems', Colors.amber),
-                    _buildGiftItem('🏎️ Sports Car', '2000 Gems', Colors.purpleAccent),
+                    _buildGiftItem(
+                        '🏎️ Sports Car', '2000 Gems', Colors.purpleAccent),
                   ],
                 ),
               ),
@@ -245,7 +266,11 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             const SizedBox(height: 4),
             Text(
               name,
-              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             Text(
               price,
@@ -291,7 +316,11 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             Expanded(
               child: Text(
                 widget.streamerName,
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -335,7 +364,11 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     const SizedBox(width: 8),
                     Text(
                       widget.streamerName,
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(width: 4),
                     const Icon(Icons.verified, color: Colors.blueAccent, size: 12),
@@ -346,19 +379,22 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                         color: Colors.pinkAccent,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Text('Lv7', style: TextStyle(color: Colors.white, fontSize: 9)),
+                      child: const Text(
+                        'Lv7',
+                        style: TextStyle(color: Colors.white, fontSize: 9),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: List.generate(4, (index) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
+                    return const Padding(
+                      padding: EdgeInsets.only(right: 8.0),
                       child: CircleAvatar(
                         radius: 16,
                         backgroundColor: Colors.white24,
-                        child: const Icon(Icons.person, size: 18, color: Colors.white70),
+                        child: Icon(Icons.person, size: 18, color: Colors.white70),
                       ),
                     );
                   }),
@@ -385,19 +421,24 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     final isAudio = msg['type'] == 'audio';
 
                     return Align(
-                      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                      alignment:
+                          isUser ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
-                          color: isUser ? const Color(0xFF6366F1) : const Color(0xFF1D1B36),
+                          color: isUser
+                              ? const Color(0xFF6366F1)
+                              : const Color(0xFF1D1B36),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (isAudio) ...[
-                              const Icon(Icons.play_arrow, color: Colors.white, size: 20),
+                              const Icon(Icons.play_arrow,
+                                  color: Colors.white, size: 20),
                               const SizedBox(width: 6),
                               Container(
                                 width: 80,
@@ -409,7 +450,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                             Flexible(
                               child: Text(
                                 msg['text'] as String? ?? '',
-                                style: const TextStyle(color: Colors.white, fontSize: 13),
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 13),
                               ),
                             ),
                           ],
@@ -429,7 +471,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.mic, color: Colors.redAccent, size: 24),
+                      icon: const Icon(Icons.mic,
+                          color: Colors.redAccent, size: 24),
                       onPressed: () {
                         VoiceRecorderHelper.startRecording(context, (voiceText) {
                           _sendMessage(customText: voiceText, type: 'audio');
@@ -441,13 +484,16 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                         controller: _messageController,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _sendMessage(),
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 14),
                         decoration: InputDecoration(
                           hintText: 'Send message',
-                          hintStyle: const TextStyle(color: Colors.white54, fontSize: 14),
+                          hintStyle: const TextStyle(
+                              color: Colors.white54, fontSize: 14),
                           filled: true,
                           fillColor: const Color(0xFF1D1B36),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(24),
                             borderSide: BorderSide.none,
@@ -456,7 +502,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.send, color: Colors.white, size: 20),
+                      icon: const Icon(Icons.send,
+                          color: Colors.white, size: 20),
                       onPressed: () => _sendMessage(),
                     ),
                   ],
@@ -466,11 +513,13 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.image, color: Colors.greenAccent, size: 22),
+                      icon: const Icon(Icons.image,
+                          color: Colors.greenAccent, size: 22),
                       onPressed: _showMediaOptionsSheet,
                     ),
                     IconButton(
-                      icon: const Icon(Icons.emoji_emotions, color: Colors.amber, size: 22),
+                      icon: const Icon(Icons.emoji_emotions,
+                          color: Colors.amber, size: 22),
                       onPressed: () {
                         setState(() {
                           _isEmojiPickerVisible = !_isEmojiPickerVisible;
@@ -487,7 +536,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                         );
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF97316),
                           borderRadius: BorderRadius.circular(16),
@@ -499,14 +549,19 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                             SizedBox(width: 4),
                             Text(
                               '1800/min',
-                              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.card_giftcard, color: Colors.pinkAccent, size: 22),
+                      icon: const Icon(Icons.card_giftcard,
+                          color: Colors.pinkAccent, size: 22),
                       onPressed: _showGiftBottomSheet,
                     ),
                   ],
@@ -517,10 +572,12 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     padding: const EdgeInsets.all(8),
                     decoration: const BoxDecoration(
                       color: Color(0xFF1D1B36),
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(16)),
                     ),
                     child: GridView.builder(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 8,
                         mainAxisSpacing: 8,
                         crossAxisSpacing: 8,
@@ -531,4 +588,20 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                           onTap: () => _addEmoji(_emojis[index]),
                           child: Center(
                             child: Text(
-                              _emojis[i
+                              _emojis[index],
+                              style: const TextStyle(fontSize: 22),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+                        
