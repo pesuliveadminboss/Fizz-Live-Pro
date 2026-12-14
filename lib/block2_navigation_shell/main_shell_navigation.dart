@@ -17,8 +17,46 @@ class MainShellNavigation extends StatefulWidget {
 class _MainShellNavigationState extends State<MainShellNavigation> {
   int _currentIndex = 0;
 
+  List<StreamerItem> _messagesStreamers() {
+    return [
+      StreamerItem(
+        id: '1',
+        name: 'sara',
+        country: 'Egypt',
+        flag: '🇪🇬',
+        age: 23,
+        status: 'live',
+        intro: 'Live streaming star',
+        language: 'Arabic, English',
+        avatarUrl: '',
+      ),
+      StreamerItem(
+        id: '2',
+        name: 'maya',
+        country: 'India',
+        flag: '🇮🇳',
+        age: 22,
+        status: 'live',
+        intro: 'Music & fun chats',
+        language: 'Tamil, English',
+        avatarUrl: '',
+      ),
+      StreamerItem(
+        id: '3',
+        name: 'lina',
+        country: 'UAE',
+        flag: '🇦🇪',
+        age: 24,
+        status: 'online',
+        intro: 'Always happy to chat',
+        language: 'Arabic, English',
+        avatarUrl: '',
+      ),
+    ];
+  }
+
   Widget _buildMessagesTab(BuildContext context) {
-    final streamers = sampleStreamers;
+    final streamers = _messagesStreamers();
 
     return Container(
       color: const Color(0xFF121026),
