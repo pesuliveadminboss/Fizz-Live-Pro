@@ -104,6 +104,23 @@ import 'block11_games/game_wallet_manager.dart';
 import 'block11_games/game_matchmaking_service.dart';
 import 'block11_games/games_hub_screen.dart';
 
+// --- BLOCK 12 IMPORTS (Me Profile, Avatar/Frame, Gems, Beans, Bag, Sign-in & Settings - All 15 Files) ---
+import 'block12_me_profile/me_profile_state_store.dart';
+import 'block12_me_profile/me_profile_screen.dart';
+import 'block12_me_profile/me_profile_header_cards.dart';
+import 'block12_me_profile/me_profile_action_grid.dart';
+import 'block12_me_profile/profile_avatar_frame_widget.dart';
+import 'block12_me_profile/user_streamer_profile_detail_screen.dart';
+import 'block12_me_profile/likes_stats_screen.dart';
+import 'block12_me_profile/my_gems_and_recharge_screen.dart';
+import 'block12_me_profile/beans_center_income_screen.dart';
+import 'block12_me_profile/svip_screen.dart';
+import 'block12_me_profile/my_level_screen.dart';
+import 'block12_me_profile/my_bag_screen.dart';
+import 'block12_me_profile/signin_and_reward_screen.dart';
+import 'block12_me_profile/payment_details_screen.dart';
+import 'block12_me_profile/me_settings_screen.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -140,39 +157,43 @@ class FizzLiveProApp extends StatelessWidget {
         '/smart_live_hub': (context) => const SmartLiveStreamingHub(),
         '/follow_hub': (context) => const FollowContainerHubScreen(),
         '/games_hub': (context) => const GamesHubScreen(),
-        
+        '/me_profile': (context) => const Scaffold(
+              backgroundColor: Color(0xFF121026),
+              body: SafeArea(child: MeProfileScreen()),
+            ),
+
         // 👉 All required parameters fully populated without const errors:
         '/live_room_screen': (context) => const LiveRoomScreen(
-          streamer: LiveStreamer(
-            id: 'live_001',
-            name: 'Live Streamer',
-            viewers: '150',
-            category: 'General',
-            profileImageUrl: '',
-            bio: 'Welcome to my live room!',
-          ),
-        ),
+              streamer: LiveStreamer(
+                id: 'live_001',
+                name: 'Live Streamer',
+                viewers: '150',
+                category: 'General',
+                profileImageUrl: '',
+                bio: 'Welcome to my live room!',
+              ),
+            ),
         '/party_room_screen': (context) => PartyRoomScreen(
-          room: PartyRoomModel(
-            roomID: 'party_001',
-            roomName: 'Party Room',
-            hostName: 'Host Name',
-            onlineCount: 10,
-            theme: 'default',
-          ),
-        ),
+              room: PartyRoomModel(
+                roomID: 'party_001',
+                roomName: 'Party Room',
+                hostName: 'Host Name',
+                onlineCount: 10,
+                theme: 'default',
+              ),
+            ),
         '/streamer_profile_screen': (context) => StreamerProfileScreen(
-          streamer: StreamerProfileModel(
-            id: 'user_001',
-            name: 'User Profile',
-            country: 'India',
-            flag: '🇮🇳',
-            age: 24,
-            status: 'Active',
-            intro: 'Welcome to my profile!',
-            language: 'English',
-          ),
-        ),
+              streamer: StreamerProfileModel(
+                id: 'user_001',
+                name: 'User Profile',
+                country: 'India',
+                flag: '🇮🇳',
+                age: 24,
+                status: 'Active',
+                intro: 'Welcome to my profile!',
+                language: 'English',
+              ),
+            ),
       },
     );
   }
@@ -272,3 +293,4 @@ class _PopupsHomeWrapperState extends State<PopupsHomeWrapper> {
     return const MainShellNavigation();
   }
 }
+
