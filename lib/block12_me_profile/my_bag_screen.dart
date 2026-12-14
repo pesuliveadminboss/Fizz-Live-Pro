@@ -43,10 +43,10 @@ class _MyBagScreenState extends State<MyBagScreen> {
         itemCount: _bagItems.length,
         itemBuilder: (context, index) {
           final item = _bagItems[index];
-          final title = '${item['title']}';
-          final itemType = '${item['type']}';
-          final daysLeft = '${item['days']}';
-          final isEquipped = _store.selectedFrameName == title;
+          final String title = '${item['title']}';
+          final String itemType = '${item['type']}';
+          final String daysLeft = '${item['days']}';
+          final bool isEquipped = _store.selectedFrameName == title;
 
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
