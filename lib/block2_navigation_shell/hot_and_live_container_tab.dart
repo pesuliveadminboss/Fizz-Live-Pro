@@ -5,7 +5,7 @@ import '../block5_live_streaming/live_tab_screen.dart';
 import '../block5_live_streaming/live_streamer_model.dart';
 import '../block5_live_streaming/live_streamer_grid_card.dart';
 import '../block6_party_room/party_room_hub.dart';
-import '../block8_match_tab/match_screen.dart'; // 👉 Block 8 Match Screen இம்போர்ட் செய்யப்பட்டுள்ளது
+import '../block8_match_tab/match_screen.dart';
 
 class HotAndLiveContainerTab extends StatefulWidget {
   const HotAndLiveContainerTab({super.key});
@@ -14,7 +14,8 @@ class HotAndLiveContainerTab extends StatefulWidget {
   State<HotAndLiveContainerTab> createState() => _HotAndLiveContainerTabState();
 }
 
-class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with SingleTickerProviderStateMixin {
+class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   String _selectedCountry = 'All';
   String _searchQuery = '';
@@ -35,26 +36,52 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with Si
   }
 
   void _openCountryFilter() async {
-    final String? result = await CountrySearchFilterHelper.showCountryFilterDialog(context, _selectedCountry);
-    if (result != null) {
+    final result = await CountrySearchFilterHelper.showCountryFilterDialog(
+      context,
+      _selectedCountry,
+    );
+    if (result != null && result.toString().isNotEmpty) {
       setState(() {
-        _selectedCountry = result;
+        _selectedCountry = result.toString();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Country filtered by: $_selectedCountry'), duration: const Duration(seconds: 1)),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Country filtered by: $_selectedCountry'),
+            duration: const Duration(seconds: 1),
+          ),
+        );
+      }
     }
+  }
+
+  List _filteredStreamers() {
+    final sourceList = LiveStreamer.dummyStreamers;
+    final List matched = [];
+    for (var i = 0; i < sourceList.length; i++) {
+      final streamer = sourceList[i];
+      final nameLower = '${streamer.name}'.toLowerCase();
+      final bioLower = '${streamer.bio}'.toLowerCase();
+      final categoryLower = '${streamer.category}'.toLowerCase();
+      final countryLower = _selectedCountry.toLowerCase();
+
+      final matchesSearch =
+          _searchQuery.isEmpty || nameLower.contains(_searchQuery);
+      final matchesCountry = _selectedCountry == 'All' ||
+          bioLower.contains(countryLower) ||
+          categoryLower == countryLower;
+
+      if (matchesSearch && matchesCountry) {
+        matched.add(streamer);
+      }
+    }
+    return matched;
   }
 
   @override
   Widget build(BuildContext context) {
-    final searchedStreamers = LiveStreamer.dummyStreamers.where((streamer) {
-      final matchesSearch = streamer.name.toLowerCase().contains(_searchQuery);
-      final matchesCountry = _selectedCountry == 'All' || 
-          streamer.bio.toLowerCase().contains(_selectedCountry.toLowerCase()) || 
-          streamer.category.toLowerCase() == _selectedCountry.toLowerCase();
-      return matchesSearch && matchesCountry;
-    }).toList();
+    final searchedStreamers = _filteredStreamers();
+    final showSearchResults = _isSearching && _searchQuery.isNotEmpty;
 
     return Scaffold(
       backgroundColor: const Color(0xFF121026),
@@ -73,7 +100,7 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with Si
                 ),
                 onChanged: (value) {
                   setState(() {
-                    _searchQuery = value.toLowerCase();
+                    _searchQuery = value.toLowerCase().trim();
                   });
                 },
               )
@@ -84,7 +111,10 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with Si
                 labelColor: Colors.white,
                 unselectedLabelColor: Colors.white60,
                 labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                labelStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
                 tabs: const [
                   Tab(text: 'Hot'),
                   Tab(text: 'Live'),
@@ -94,7 +124,10 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with Si
               ),
         actions: [
           IconButton(
-            icon: Icon(_isSearching ? Icons.close : Icons.search, color: Colors.white),
+            icon: Icon(
+              _isSearching ? Icons.close : Icons.search,
+              color: Colors.white,
+            ),
             onPressed: () {
               setState(() {
                 _isSearching = !_isSearching;
@@ -111,13 +144,19 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with Si
           ),
         ],
       ),
-      body: _isSearching && _searchQuery.isNotEmpty
+      body: showSearchResults
           ? Padding(
               padding: const EdgeInsets.all(8.0),
               child: searchedStreamers.isEmpty
-                  ? const Center(child: Text('No streamers found', style: TextStyle(color: Colors.white60)))
+                  ? const Center(
+                      child: Text(
+                        'No streamers found',
+                        style: TextStyle(color: Colors.white60),
+                      ),
+                    )
                   : GridView.builder(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         mainAxisSpacing: 10,
                         crossAxisSpacing: 10,
@@ -125,7 +164,9 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with Si
                       ),
                       itemCount: searchedStreamers.length,
                       itemBuilder: (context, index) {
-                        return LiveStreamerGridCard(streamer: searchedStreamers[index]);
+                        return LiveStreamerGridCard(
+                          streamer: searchedStreamers[index] as LiveStreamer,
+                        );
                       },
                     ),
             )
@@ -134,8 +175,8 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab> with Si
               children: const [
                 HotTabGridScreen(),
                 LiveTabScreen(),
-                PartyRoomHub(), 
-                MatchScreen(), // 👉 இப்போது Match டேப் கிளிக் செய்தால் நமது முழுமையான ரேண்டம் மேட்ச் ஸ்கிரீன் வேலை செய்யும்!
+                PartyRoomHub(),
+                MatchScreen(),
               ],
             ),
     );
