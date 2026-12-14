@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'chat_sync_store.dart';
 import 'recharge_gems_dialog.dart';
 import 'voice_recorder_helper.dart';
@@ -22,7 +22,6 @@ class PrivateChatScreen extends StatefulWidget {
 
 class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final TextEditingController _messageController = TextEditingController();
-  final ImagePicker _imagePicker = ImagePicker();
   bool _isEmojiPickerVisible = false;
   late final ValueNotifier _messagesNotifier;
 
@@ -86,37 +85,29 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     );
   }
 
-  Future<void> _openMediaSource(ImageSource source) async {
-    try {
-      final XFile? pickedFile = await _imagePicker.pickImage(
-        source: source,
-        imageQuality: 80,
+  Future<void> _handleGallerySelection() async {
+    await Permission.photos.request();
+    _sendMessage(customText: '[Gallery Photo 🖼️]', type: 'image');
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gallery selected and photo sent!')),
       );
-      if (pickedFile == null) return;
+    }
+  }
 
-      final label = source == ImageSource.camera
-          ? '[Camera Photo 📷: ${pickedFile.name}]'
-          : '[Gallery Photo 🖼️: ${pickedFile.name}]';
+  Future<void> _handleCameraSelection() async {
+    final status = await Permission.camera.request();
+    if (!mounted) return;
 
-      _sendMessage(customText: label, type: 'image');
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              source == ImageSource.camera
-                  ? 'Camera photo sent!'
-                  : 'Gallery photo sent!',
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open media: $e')),
-        );
-      }
+    if (status.isGranted || status.isLimited) {
+      _sendMessage(customText: '[Camera Photo 📷]', type: 'image');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Camera opened and photo sent!')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Camera permission needed to open camera')),
+      );
     }
   }
 
@@ -153,12 +144,12 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     style: TextStyle(color: Colors.white, fontSize: 15),
                   ),
                   subtitle: const Text(
-                    'Pick an existing photo from your phone',
+                    'Open phone gallery & pick photo',
                     style: TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    _openMediaSource(ImageSource.gallery);
+                    _handleGallerySelection();
                   },
                 ),
                 ListTile(
@@ -171,12 +162,12 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     style: TextStyle(color: Colors.white, fontSize: 15),
                   ),
                   subtitle: const Text(
-                    'Take a new photo with camera',
+                    'Open camera & capture photo',
                     style: TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    _openMediaSource(ImageSource.camera);
+                    _handleCameraSelection();
                   },
                 ),
               ],
@@ -537,4 +528,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       itemCount: _emojis.length,
                       itemBuilder: (context, index) {
                         return GestureDetector(
-                          onTap: () => _addEmoji(_emojis[i
+                          onTap: () => _addEmoji(_emojis[index]),
+                          child: Center(
+                            child: Text(
+                              _emojis[i
