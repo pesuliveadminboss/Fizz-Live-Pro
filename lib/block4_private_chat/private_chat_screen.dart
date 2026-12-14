@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:image_picker/image_picker.dart';
 import 'chat_sync_store.dart';
 import 'recharge_gems_dialog.dart';
 import 'voice_recorder_helper.dart';
@@ -23,8 +23,16 @@ class PrivateChatScreen extends StatefulWidget {
 class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final FocusNode _messageFocusNode = FocusNode();
+  final ImagePicker _picker = ImagePicker();
   bool _isEmojiPickerVisible = false;
-  late final ValueNotifier _messagesNotifier;
+
+  final List> _messages = [
+    {
+      'sender': 'streamer',
+      'text': 'Hi! Welcome to my private chat ✨',
+      'type': 'text',
+    },
+  ];
 
   final List<String> _emojis = [
     '😊',
@@ -48,8 +56,16 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   @override
   void initState() {
     super.initState();
-    _messagesNotifier =
-        ChatSyncStore.instance.threadNotifierFor(widget.streamerName);
+    try {
+      final storeNotifier =
+          ChatSyncStore.instance.threadNotifierFor(widget.streamerName);
+      final existing = storeNotifier.value;
+      if (existing is List && existing.isNotEmpty) {
+        _messages
+          ..clear()
+          ..addAll(existing.map((e) => Map<String, dynamic>.from(e as Map)));
+      }
+    } catch (_) {}
   }
 
   @override
@@ -64,11 +80,18 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     final textToSend = rawText.trim();
     if (textToSend.isEmpty) return;
 
-    final newMsg = <String, dynamic>{
+    final newMessage = <String, dynamic>{
       'sender': 'user',
       'text': textToSend,
       'type': type,
     };
+
+    setState(() {
+      _messages.add(newMessage);
+      if (customText == null) {
+        _messageController.clear();
+      }
+    });
 
     try {
       ChatSyncStore.instance.addMessage(
@@ -78,26 +101,6 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
         type: type,
       );
     } catch (_) {}
-
-    final currentList = List<dynamic>.from(_messagesNotifier.value as List);
-    final lastItem = currentList.isNotEmpty ? currentList.last : null;
-    final alreadyAdded = lastItem is Map &&
-        lastItem['sender'] == 'user' &&
-        lastItem['text'] == textToSend &&
-        lastItem['type'] == type;
-
-    if (!alreadyAdded) {
-      currentList.add(newMsg);
-      _messagesNotifier.value = currentList;
-    }
-
-    if (customText == null) {
-      _messageController.clear();
-    }
-
-    if (mounted) {
-      setState(() {});
-    }
   }
 
   void _addEmoji(String emoji) {
@@ -108,29 +111,38 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     );
   }
 
-  Future<void> _handleGallerySelection() async {
-    await Permission.photos.request();
-    _sendMessage(customText: '[Gallery Photo 🖼️]', type: 'image');
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gallery selected and photo sent!')),
+  Future<void> _pickFromSource(ImageSource source) async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: source,
+        imageQuality: 80,
       );
-    }
-  }
+      if (!mounted) return;
+      if (pickedFile == null) return;
 
-  Future<void> _handleCameraSelection() async {
-    final status = await Permission.camera.request();
-    if (!mounted) return;
+      final fileLabel = pickedFile.name.isNotEmpty
+          ? pickedFile.name
+          : (source == ImageSource.camera ? 'camera_photo.jpg' : 'gallery_photo.jpg');
 
-    if (status.isGranted || status.isLimited) {
-      _sendMessage(customText: '[Camera Photo 📷]', type: 'image');
+      final displayText = source == ImageSource.camera
+          ? '[Camera Photo 📷: $fileLabel]'
+          : '[Gallery Photo 🖼️: $fileLabel]';
+
+      _sendMessage(customText: displayText, type: 'image');
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Camera opened and photo sent!')),
+        SnackBar(
+          content: Text(
+            source == ImageSource.camera
+                ? 'Photo captured & sent!'
+                : 'Photo selected from gallery & sent!',
+          ),
+        ),
       );
-    } else {
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Camera permission needed to open camera')),
+        SnackBar(content: Text('Unable to open ${source == ImageSource.camera ? 'camera' : 'gallery'}: $e')),
       );
     }
   }
@@ -168,12 +180,12 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     style: TextStyle(color: Colors.white, fontSize: 15),
                   ),
                   subtitle: const Text(
-                    'Open phone gallery & pick photo',
+                    'Open mobile gallery & pick photo',
                     style: TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    _handleGallerySelection();
+                    _pickFromSource(ImageSource.gallery);
                   },
                 ),
                 ListTile(
@@ -186,12 +198,12 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     style: TextStyle(color: Colors.white, fontSize: 15),
                   ),
                   subtitle: const Text(
-                    'Open camera & capture photo',
+                    'Open mobile camera & take photo',
                     style: TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                   onTap: () {
                     Navigator.pop(sheetContext);
-                    _handleCameraSelection();
+                    _pickFromSource(ImageSource.camera);
                   },
                 ),
               ],
@@ -416,57 +428,50 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
             ),
           ),
           Expanded(
-            child: ValueListenableBuilder(
-              valueListenable: _messagesNotifier,
-              builder: (context, messages, _) {
-                final list = messages as List;
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: list.length,
-                  itemBuilder: (context, index) {
-                    final msg = list[index] as Map;
-                    final isUser = msg['sender'] == 'user';
-                    final isAudio = msg['type'] == 'audio';
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _messages.length,
+              itemBuilder: (context, index) {
+                final msg = _messages[index];
+                final isUser = msg['sender'] == 'user';
+                final isAudio = msg['type'] == 'audio';
 
-                    return Align(
-                      alignment:
-                          isUser ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 6),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: isUser
-                              ? const Color(0xFF6366F1)
-                              : const Color(0xFF1D1B36),
-                          borderRadius: BorderRadius.circular(16),
+                return Align(
+                  alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isUser
+                          ? const Color(0xFF6366F1)
+                          : const Color(0xFF1D1B36),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isAudio) ...[
+                          const Icon(Icons.play_arrow,
+                              color: Colors.white, size: 20),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 80,
+                            height: 4,
+                            color: Colors.white54,
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            msg['text'] as String? ?? '',
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 13),
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (isAudio) ...[
-                              const Icon(Icons.play_arrow,
-                                  color: Colors.white, size: 20),
-                              const SizedBox(width: 6),
-                              Container(
-                                width: 80,
-                                height: 4,
-                                color: Colors.white54,
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Flexible(
-                              child: Text(
-                                msg['text'] as String? ?? '',
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 13),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                      ],
+                    ),
+                  ),
                 );
               },
             ),
