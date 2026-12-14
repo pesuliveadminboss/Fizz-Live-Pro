@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'settings_hub_store.dart';
+import 'privacy_policy_screen.dart';
+import 'admin_access_guard.dart';
 
 class MeSettingsScreen extends StatefulWidget {
   final int initialSectionIndex;
@@ -16,11 +18,13 @@ class MeSettingsScreen extends StatefulWidget {
 
 class _MeSettingsScreenState extends State<MeSettingsScreen> {
   final SettingsHubStore _hub = SettingsHubStore.instance;
+  final AdminAccessGuard _adminGuard = AdminAccessGuard.instance;
 
   @override
   void initState() {
     super.initState();
     _hub.stateRevision.addListener(_onHubChanged);
+    _adminGuard.adminModeNotifier.addListener(_onHubChanged);
     if (widget.initialSectionIndex != 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -36,6 +40,7 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
   @override
   void dispose() {
     _hub.stateRevision.removeListener(_onHubChanged);
+    _adminGuard.adminModeNotifier.removeListener(_onHubChanged);
     super.dispose();
   }
 
@@ -53,6 +58,87 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
         content: Text(message),
         duration: const Duration(seconds: 2),
       ),
+    );
+  }
+
+  void _openAdminEmailGateDialog() {
+    if (_adminGuard.isAdminUnlocked) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const AdminControlPanelScreen()),
+      );
+      return;
+    }
+
+    final emailCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1B192B),
+          title: const Text(
+            'Admin Email Login',
+            style: TextStyle(color: Colors.amber, fontSize: 17),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Enter your registered Admin Email to unlock Admin Full Control. Other emails stay in normal User/Streamer mode.',
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: 'Enter email address',
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  filled: true,
+                  fillColor: const Color(0xFF121026),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white60),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                final inputEmail = emailCtrl.text.trim();
+                final matched = _adminGuard.evaluateLoginEmail(inputEmail);
+                Navigator.pop(ctx);
+                if (matched) {
+                  _showSnack('Admin verified — Full Control unlocked');
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AdminControlPanelScreen(),
+                    ),
+                  );
+                } else {
+                  _showSnack('Standard email — User / Streamer mode');
+                }
+              },
+              child: const Text(
+                'Continue',
+                style: TextStyle(color: Colors.amber),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -119,7 +205,8 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                       TextField(
                         style: const TextStyle(color: Colors.white, fontSize: 14),
                         decoration: InputDecoration(
-                          hintText: 'Search language (Tamil, Hindi, Chinese, Urdu...)',
+                          hintText:
+                              'Search language (Tamil, Hindi, Chinese, Urdu...)',
                           hintStyle: const TextStyle(color: Colors.white54),
                           prefixIcon: const Icon(
                             Icons.search,
@@ -208,8 +295,8 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                   final styleMap = _hub.iconStyles[index];
                   final name = '${styleMap['name']}';
                   final subtitle = '${styleMap['subtitle']}';
-                  final int colorVal = int.tryParse('${styleMap['colorValue']}') ??
-                      0xFF8B5CF6;
+                  final int colorVal =
+                      int.tryParse('${styleMap['colorValue']}') ?? 0xFF8B5CF6;
                   final accent = Color(colorVal);
                   final isSelected = _hub.selectedIconStyle.value == name;
 
@@ -454,7 +541,7 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                       ...List.generate(_hub.savedAccounts.length, (index) {
                         final acc = _hub.savedAccounts[index];
                         final accId = '${acc['userId']}';
-                        final accName = '${acc['name']}';
+                         final accName = '${acc['name']}';
                         final accMethod = '${acc['method']}';
                         final likesList = acc['likedIds'] is List
                             ? List.from(acc['likedIds'])
@@ -500,7 +587,8 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                             trailing: Text(
                               isCurrent ? 'Active' : 'Switch',
                               style: TextStyle(
-                                color: isCurrent ? Colors.greenAccent : Colors.amber,
+                                color:
+                                    isCurrent ? Colors.greenAccent : Colors.amber,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -537,11 +625,16 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                           ),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'Phone', child: Text('Phone Number')),
-                          DropdownMenuItem(value: 'Email', child: Text('Email ID')),
-                          DropdownMenuItem(value: 'Google', child: Text('Google')),
-                          DropdownMenuItem(value: 'Fast Login', child: Text('Fast Login')),
-                          DropdownMenuItem(value: 'Guest', child: Text('Guest')),
+                          DropdownMenuItem(
+                              value: 'Phone', child: Text('Phone Number')),
+                          DropdownMenuItem(
+                              value: 'Email', child: Text('Email ID')),
+                          DropdownMenuItem(
+                              value: 'Google', child: Text('Google')),
+                          DropdownMenuItem(
+                              value: 'Fast Login', child: Text('Fast Login')),
+                          DropdownMenuItem(
+                              value: 'Guest', child: Text('Guest')),
                         ],
                         onChanged: (val) {
                           if (val != null) {
@@ -614,14 +707,29 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                             final newId = idCtrl.text.trim().isEmpty
                                 ? '${selectedMethod.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch % 10000}'
                                 : idCtrl.text.trim();
-                            _hub.registerOrLoginAccount(
-                              userId: newId,
-                              name: newName,
-                              method: selectedMethod,
-                              gender: selectedGender,
-                            );
+                            final isAdmin =
+                                _adminGuard.evaluateLoginEmail(newId);
+                            if (!isAdmin) {
+                              _hub.registerOrLoginAccount(
+                                userId: newId,
+                                name: newName,
+                                method: selectedMethod,
+                                gender: selectedGender,
+                              );
+                            }
                             Navigator.pop(ctx);
-                            _showSnack('Logged in & synced $newName');
+                            if (isAdmin) {
+                              _showSnack('Admin Email detected — Full Control');
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const AdminControlPanelScreen(),
+                                ),
+                              );
+                            } else {
+                              _showSnack('Logged in & synced $newName');
+                            }
                           },
                           child: const Text('Save & Switch to Account'),
                         ),
@@ -661,6 +769,7 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
             ),
             TextButton(
               onPressed: () {
+                _adminGuard.lockAdminMode();
                 _hub.deleteCurrentAccountCompletely();
                 Navigator.pop(ctx);
                 Navigator.pushNamedAndRemoveUntil(
@@ -732,6 +841,7 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
             ),
             TextButton(
               onPressed: () {
+                _adminGuard.lockAdminMode();
                 _hub.logoutSession();
                 Navigator.pop(ctx);
                 Navigator.pushNamedAndRemoveUntil(
@@ -816,6 +926,7 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
   Widget build(BuildContext context) {
     final soundOn = _hub.notificationSoundEnabled.value;
     final vibOn = _hub.notificationVibrationEnabled.value;
+    final adminUnlocked = _adminGuard.isAdminUnlocked;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0C),
@@ -929,10 +1040,17 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
           _buildRow(
             title: _hub.tr('privacy_policy'),
             showArrow: true,
-            onTap: () => _openInfoDialog(
-              _hub.tr('privacy_policy'),
-              'Privacy Policy details will be updated here once you share your reference screenshot.',
-            ),
+            onTap: () {
+              _hub.triggerAlertFeedback(playSound: true, vibrate: false);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const PrivacyPolicyScreen(
+                    contactEmail: 'fizzliveproadmin@gmail.com',
+                  ),
+                ),
+              );
+            },
           ),
           _buildDivider(),
           _buildRow(
@@ -940,6 +1058,13 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
             trailingText: _hub.cacheSizeLabel.value,
             showArrow: true,
             onTap: _openCleanCacheDialog,
+          ),
+          _buildDivider(),
+          _buildRow(
+            title: 'Admin Email Gate',
+            trailingText: adminUnlocked ? 'Unlocked' : 'Verify',
+            showArrow: true,
+            onTap: _openAdminEmailGateDialog,
           ),
           const SizedBox(height: 18),
           Center(
@@ -975,3 +1100,5 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
     );
   }
 }
+          
+           
