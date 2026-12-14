@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'me_profile_state_store.dart';
 
 class MeSettingsScreen extends StatefulWidget {
-  const MeSettingsScreen({super.key});
+  final int initialSectionIndex;
+
+  const MeSettingsScreen({
+    super.key,
+    this.initialSectionIndex = 0,
+  });
 
   @override
   State<MeSettingsScreen> createState() => _MeSettingsScreenState();
@@ -33,6 +38,21 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
     'Royal Gold',
     'Cyber Purple',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialSectionIndex != 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (widget.initialSectionIndex == 1) {
+          _openBlocklistSheet();
+        } else if (widget.initialSectionIndex == 2) {
+          _showMessage('Cache size: $_cacheSizeLabel');
+        }
+      });
+    }
+  }
 
   void _showMessage(String msg) {
     if (!mounted) return;
