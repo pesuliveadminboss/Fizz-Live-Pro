@@ -1,316 +1,311 @@
 import 'package:flutter/material.dart';
 import 'streamer_profile_model.dart';
-import 'profile_actions_dialogs.dart';
 import '../block4_private_chat/private_chat_screen.dart';
-import '../block5_live_streaming/streamer_follow_manager.dart';
-import '../block7_zego_integration/zego_video_call_service.dart'; // 👉 Zego Video Call Service Import
+import '../block12_me_profile/settings_hub_store.dart';
 
 class StreamerProfileScreen extends StatefulWidget {
   final StreamerProfileModel streamer;
-  const StreamerProfileScreen({super.key, required this.streamer});
+
+  const StreamerProfileScreen({
+    super.key,
+    required this.streamer,
+  });
 
   @override
   State<StreamerProfileScreen> createState() => _StreamerProfileScreenState();
 }
 
 class _StreamerProfileScreenState extends State<StreamerProfileScreen> {
-  OverlayEntry? _overlayEntry;
+  final SettingsHubStore _hub = SettingsHubStore.instance;
 
-  void _showBottomToast(String message) {
-    _overlayEntry?.remove();
-    _overlayEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        bottom: 80,
-        left: MediaQuery.of(context).size.width * 0.25,
-        right: MediaQuery.of(context).size.width * 0.25,
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1D1B36),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.pinkAccent.withOpacity(0.5)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.4),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    Overlay.of(context).insert(_overlayEntry!);
-
-    Future.delayed(const Duration(seconds: 2), () {
-      _overlayEntry?.remove();
-      _overlayEntry = null;
-    });
+  @override
+  void initState() {
+    super.initState();
+    _hub.stateRevision.addListener(_onHubChanged);
   }
 
   @override
   void dispose() {
-    _overlayEntry?.remove();
+    _hub.stateRevision.removeListener(_onHubChanged);
     super.dispose();
+  }
+
+  void _onHubChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  String _profileKey() {
+    final name = widget.streamer.name.trim();
+    if (name.isNotEmpty) return name;
+    final id = widget.streamer.id.trim();
+    return id.isNotEmpty ? id : 'streamer_profile';
+  }
+
+  void _toggleFavoriteHeart() {
+    final key = _profileKey();
+    _hub.toggleFavorite(key);
+    _hub.triggerAlertFeedback(playSound: true, vibrate: true);
+    final isFav = _hub.activeFavoriteIds.contains(key);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isFav
+              ? 'Added $key to Favorites ♥ (${_hub.activeUserName})'
+              : 'Removed $key from Favorites',
+        ),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
+  void _toggleLike() {
+    final key = _profileKey();
+    _hub.toggleLike(key);
+    _hub.triggerAlertFeedback(playSound: true, vibrate: false);
+  }
+
+  void _blockStreamer() {
+    final key = _profileKey();
+    final idVal = widget.streamer.id.trim().isNotEmpty
+        ? widget.streamer.id.trim()
+        : key;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1B192B),
+          title: Text(
+            'Block $key?',
+            style: const TextStyle(color: Colors.white, fontSize: 17),
+          ),
+          content: const Text(
+            'This user will be added to your Blocklist automatically and hidden from your feed.',
+            style: TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white60),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                _hub.blockUser(
+                  id: idVal,
+                  name: key,
+                  reason: 'Blocked from profile',
+                );
+                _hub.triggerAlertFeedback(playSound: true, vibrate: true);
+                Navigator.pop(ctx);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('$key added to Blocklist'),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+                Navigator.pop(context);
+              },
+              child: const Text(
+                'Block',
+                style: TextStyle(color: Colors.redAccent),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.streamer.isBanned) {
-      return Scaffold(
-        backgroundColor: const Color(0xFF121026),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Text(
-              'Account Suspended: Customer met 1 month ban due to multiple reports.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.redAccent, fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final followNotifier = StreamerFollowManager().getFollowNotifier(widget.streamer.name);
+    final s = widget.streamer;
+    final key = _profileKey();
+    final isFav = _hub.activeFavoriteIds.contains(key);
+    final isLiked = _hub.activeLikedIds.contains(key);
+    final blocked = _hub.isUserBlocked(key) || _hub.isUserBlocked(s.id);
 
     return Scaffold(
       backgroundColor: const Color(0xFF121026),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                Container(
-                  height: 380,
-                  width: double.infinity,
-                  color: const Color(0xFF1D1B36),
-                  child: const Center(
-                    child: Icon(Icons.person, size: 120, color: Colors.white24),
-                  ),
-                ),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.more_horiz, color: Colors.white),
-                          onPressed: () => ProfileActionsDialogs.showMoreOptionsSheet(
-                            context,
-                            widget.streamer,
-                            () => setState(() {}),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  bottom: 16,
-                  right: 16,
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: followNotifier,
-                    builder: (context, isFollowing, child) {
-                      return GestureDetector(
-                        onTap: () {
-                          StreamerFollowManager().toggleFollow(widget.streamer.name);
-                          String statusText = !isFollowing ? 'Following' : 'Unfollowing';
-                          _showBottomToast(statusText);
-                        },
-                        child: CircleAvatar(
-                          radius: 22,
-                          backgroundColor: Colors.black45,
-                          child: Icon(
-                            isFollowing ? Icons.favorite : Icons.favorite_border,
-                            color: isFollowing ? Colors.pinkAccent : Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF17142E),
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text(
+          s.name,
+          style: const TextStyle(color: Colors.white, fontSize: 17),
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(
+              isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
+              color: isLiked ? Colors.amber : Colors.white70,
             ),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const CircleAvatar(
-                        radius: 28,
-                        backgroundColor: Color(0xFF6366F1),
-                        child: Icon(Icons.person, color: Colors.white),
+            onPressed: _toggleLike,
+          ),
+          IconButton(
+            icon: Icon(
+              isFav ? Icons.favorite : Icons.favorite_border,
+              color: isFav ? Colors.pinkAccent : Colors.white70,
+            ),
+            onPressed: _toggleFavoriteHeart,
+          ),
+          PopupMenuButton<String>(
+            color: const Color(0xFF1B192B),
+            icon: const Icon(Icons.more_vert, color: Colors.white),
+            onSelected: (value) {
+              if (value == 'block') {
+                _blockStreamer();
+              }
+            },
+            itemBuilder: (ctx) => const [
+              PopupMenuItem<String>(
+                value: 'block',
+                child: Text(
+                  'Block User',
+                  style: TextStyle(color: Colors.redAccent),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (blocked)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withOpacity(0.16),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.redAccent),
+              ),
+              child: const Text(
+                'Blocked — hidden from feed & listed in Settings -> Blocklist.',
+                style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              ),
+            ),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1B192B),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: const Color(0xFF6366F1),
+                      child: Text(
+                        s.name.isNotEmpty ? s.name[0].toUpperCase() : 'U',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                      Column(
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                widget.streamer.name,
-                                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                              ),
-                              if (widget.streamer.isVerified) ...[
-                                const SizedBox(width: 6),
-                                const Icon(Icons.verified, color: Colors.blueAccent, size: 16),
-                              ],
-                            ],
+                          Text(
+                            '${s.name}, ${s.age}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'ID: 340301087',
-                            style: TextStyle(color: Colors.white60, fontSize: 12),
+                          Text(
+                            '${s.flag} ${s.country} • ${s.status}',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Language: ${s.language}',
+                            style: const TextStyle(
+                              color: Colors.white54,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: widget.streamer.status == 'live' ? Colors.pinkAccent : Colors.green,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          widget.streamer.status.toUpperCase(),
-                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1D1B36),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '${widget.streamer.flag} ${widget.streamer.country}',
-                          style: const TextStyle(color: Colors.white, fontSize: 10),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1D1B36),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '${widget.streamer.age} yrs',
-                          style: const TextStyle(color: Colors.white, fontSize: 10),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const Text('Introduction', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1D1B36),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white10),
                     ),
-                    child: Text(
-                      widget.streamer.intro,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text('Speaking language', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: widget.streamer.language.split(',').map((lang) {
-                      return Chip(
-                        backgroundColor: const Color(0xFF1D1B36),
-                        label: Text(lang.trim(), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 30),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
-        color: const Color(0xFF121026),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: const Color(0xFF1D1B36),
-              child: IconButton(
-                icon: const Icon(Icons.message, color: Colors.blueAccent),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PrivateChatScreen(streamerName: widget.streamer.name),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEC4899),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                ),
-                onPressed: () {
-                  // 👉 Triggers Real-Time Video Call directly from Profile Screen with permissions
-                  ZegoVideoCallService.startRealTimeVideoCall(
-                    context,
-                    receiverName: widget.streamer.name,
-                  );
-                },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.videocam, color: Colors.white),
-                    SizedBox(width: 8),
-                    Text('Video • 1800 coins/min', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                   ],
                 ),
-              ),
+                const SizedBox(height: 16),
+                Text(
+                  s.intro,
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Synced with account: ${_hub.activeUserName} (${_hub.activeUserId})',
+                  style: const TextStyle(color: Colors.amber, fontSize: 12),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6366F1),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  icon: const Icon(Icons.chat),
+                  label: const Text('Private Chat'),
+                  onPressed: () {
+                    _hub.triggerAlertFeedback(playSound: true, vibrate: false);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PrivateChatScreen(
+                          streamerName: s.name,
+                          streamerProfile: s,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isFav ? Colors.pinkAccent : Colors.white12,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
+                ),
+                icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
+                label: Text(isFav ? 'Saved ♥' : 'Favorite'),
+                onPressed: _toggleFavoriteHeart,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
