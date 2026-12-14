@@ -22,6 +22,7 @@ class PrivateChatScreen extends StatefulWidget {
 
 class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final TextEditingController _messageController = TextEditingController();
+  final FocusNode _messageFocusNode = FocusNode();
   bool _isEmojiPickerVisible = false;
   late final ValueNotifier _messagesNotifier;
 
@@ -54,21 +55,31 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
   @override
   void dispose() {
     _messageController.dispose();
+    _messageFocusNode.dispose();
     super.dispose();
   }
 
   void _sendMessage({String? customText, String type = 'text'}) {
-    final textToSend = customText ?? _messageController.text.trim();
+    final rawText = customText ?? _messageController.text;
+    final textToSend = rawText.trim();
     if (textToSend.isEmpty) return;
 
-    ChatSyncStore.instance.addMessage(
-      widget.streamerName,
-      sender: 'user',
-      text: textToSend,
-      type: type,
-    );
+    final newMsg = <String, dynamic>{
+      'sender': 'user',
+      'text': textToSend,
+      'type': type,
+    };
 
-    final currentList = List.from(_messagesNotifier.value as List);
+    try {
+      ChatSyncStore.instance.addMessage(
+        widget.streamerName,
+        sender: 'user',
+        text: textToSend,
+        type: type,
+      );
+    } catch (_) {}
+
+    final currentList = List<dynamic>.from(_messagesNotifier.value as List);
     final lastItem = currentList.isNotEmpty ? currentList.last : null;
     final alreadyAdded = lastItem is Map &&
         lastItem['sender'] == 'user' &&
@@ -76,17 +87,14 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
         lastItem['type'] == type;
 
     if (!alreadyAdded) {
-      currentList.add({
-        'sender': 'user',
-        'text': textToSend,
-        'type': type,
-      });
+      currentList.add(newMsg);
       _messagesNotifier.value = currentList;
     }
 
     if (customText == null) {
       _messageController.clear();
     }
+
     if (mounted) {
       setState(() {});
     }
@@ -482,6 +490,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     Expanded(
                       child: TextField(
                         controller: _messageController,
+                        focusNode: _messageFocusNode,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _sendMessage(),
                         style:
@@ -501,10 +510,18 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                         ),
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.send,
-                          color: Colors.white, size: 20),
-                      onPressed: () => _sendMessage(),
+                    const SizedBox(width: 4),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: () => _sendMessage(),
+                      child: const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: Icon(
+                          Icons.send,
+                          color: Color(0xFFF97316),
+                          size: 22,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -604,4 +621,3 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
     );
   }
 }
-                        
