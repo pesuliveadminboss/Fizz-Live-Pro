@@ -6,7 +6,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
   const PrivacyPolicyScreen({
     super.key,
-    this.contactEmail = '[Insert your Fizz Live Pro Admin Email]',
+    this.contactEmail = 'fizzliveproadmin@gmail.com',
   });
 
   static const String _effectiveDate = 'December 2026';
@@ -15,7 +15,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       'Thank you for choosing Fizz Live Pro. We value your trust and are committed to protecting your privacy while providing an interactive live streaming, party room, match, and messaging platform for adults (18+). This Privacy Policy explains how we collect, use, share, and safeguard information when you use Fizz Live Pro.\n\n'
       'By using Fizz Live Pro, you acknowledge that you have read and understood this Privacy Policy and agree to the handling of information as described below. We may update this Privacy Policy periodically as our features or requirements evolve, and any significant updates will be made available inside the app. Continuing to use Fizz Live Pro after updates means you accept the revised policy.';
 
-  List> _sections() {
+  List _sections() {
     return [
       {
         'title': '1. Information We Collect',
@@ -165,8 +165,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ...items.map((sec) {
-            final secTitle = '${sec['title']}';
-            final secBody = '${sec['body']}';
+            final secMap = sec as Map;
+            final secTitle = '${secMap['title']}';
+            final secBody = '${secMap['body']}';
             return Container(
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(16),
