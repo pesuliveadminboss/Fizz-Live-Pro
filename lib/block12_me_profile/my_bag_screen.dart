@@ -42,8 +42,10 @@ class _MyBagScreenState extends State<MyBagScreen> {
         padding: const EdgeInsets.all(16),
         itemCount: _bagItems.length,
         itemBuilder: (context, index) {
-          final item = _bagItems[index] as Map<String, String>;
-          final title = item['title']!;
+          final item = _bagItems[index];
+          final title = '${item['title']}';
+          final itemType = '${item['type']}';
+          final daysLeft = '${item['days']}';
           final isEquipped = _store.selectedFrameName == title;
 
           return Container(
@@ -65,7 +67,7 @@ class _MyBagScreenState extends State<MyBagScreen> {
                 ),
               ),
               subtitle: Text(
-                '${item['type']} • ${item['days']}',
+                '$itemType • $daysLeft',
                 style: const TextStyle(color: Colors.white54, fontSize: 12),
               ),
               trailing: ElevatedButton(
