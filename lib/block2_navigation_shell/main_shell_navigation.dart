@@ -28,7 +28,6 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
         status: 'live',
         intro: 'Live streaming star',
         language: 'Arabic, English',
-        avatarUrl: '',
       ),
       StreamerItem(
         id: '2',
@@ -39,7 +38,6 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
         status: 'live',
         intro: 'Music & fun chats',
         language: 'Tamil, English',
-        avatarUrl: '',
       ),
       StreamerItem(
         id: '3',
@@ -50,7 +48,6 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
         status: 'online',
         intro: 'Always happy to chat',
         language: 'Arabic, English',
-        avatarUrl: '',
       ),
     ];
   }
@@ -93,15 +90,10 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
 
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      leading: CircleAvatar(
+                      leading: const CircleAvatar(
                         radius: 24,
-                        backgroundColor: const Color(0xFF1D1B36),
-                        backgroundImage: item.avatarUrl.isNotEmpty
-                            ? NetworkImage(item.avatarUrl)
-                            : null,
-                        child: item.avatarUrl.isEmpty
-                            ? const Icon(Icons.person, color: Colors.white)
-                            : null,
+                        backgroundColor: Color(0xFF6366F1),
+                        child: Icon(Icons.person, color: Colors.white),
                       ),
                       title: Row(
                         children: [
