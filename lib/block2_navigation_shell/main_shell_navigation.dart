@@ -6,6 +6,7 @@ import '../block9_follow_tab/follow_container_hub_screen.dart';
 import '../block11_games/games_hub_screen.dart';
 import '../block4_private_chat/chat_sync_store.dart';
 import '../block4_private_chat/private_chat_screen.dart';
+import '../block12_me_profile/me_profile_screen.dart';
 
 class MainShellNavigation extends StatefulWidget {
   const MainShellNavigation({super.key});
@@ -17,7 +18,7 @@ class MainShellNavigation extends StatefulWidget {
 class _MainShellNavigationState extends State<MainShellNavigation> {
   int _currentIndex = 0;
 
-  List<StreamerItem> _messagesStreamers() {
+  List _messagesStreamers() {
     return [
       StreamerItem(
         id: '1',
@@ -80,16 +81,21 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
                 indent: 76,
               ),
               itemBuilder: (context, index) {
-                final item = streamers[index];
-                final notifier = ChatSyncStore.instance.threadNotifierFor(item.name);
+                final item = streamers[index] as StreamerItem;
+                final notifier =
+                    ChatSyncStore.instance.threadNotifierFor(item.name);
 
                 return ValueListenableBuilder(
                   valueListenable: notifier,
                   builder: (context, _, __) {
-                    final preview = ChatSyncStore.instance.lastMessagePreview(item.name);
+                    final preview =
+                        ChatSyncStore.instance.lastMessagePreview(item.name);
 
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
                       leading: const CircleAvatar(
                         radius: 24,
                         backgroundColor: Color(0xFF6366F1),
@@ -132,7 +138,8 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
                         color: Colors.white38,
                       ),
                       onTap: () async {
-                        final profile = ChatSyncStore.instance.profileFromStreamer(item);
+                        final profile =
+                            ChatSyncStore.instance.profileFromStreamer(item);
                         await Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -161,7 +168,7 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
   Widget build(BuildContext context) {
     final bool isFemaleStreamer = (GlobalAuthRegistry.userGender == 'Female');
 
-    final List<Widget> pages = [
+    final List pages = [
       const HotAndLiveContainerTab(),
       const FollowContainerHubScreen(),
       if (isFemaleStreamer)
@@ -173,34 +180,46 @@ class _MainShellNavigationState extends State<MainShellNavigation> {
         ),
       const GamesHubScreen(),
       _buildMessagesTab(context),
-      const Center(
-        child: Text(
-          'Me Profile Screen',
-          style: TextStyle(color: Colors.white),
-        ),
-      ),
+      const MeProfileScreen(),
     ];
 
+    final int safeIndex = _currentIndex.clamp(0, pages.length - 1);
+
     return Scaffold(
-      body: SafeArea(child: pages[_currentIndex]),
+      body: SafeArea(child: pages[safeIndex] as Widget),
       bottomNavigationBar: BottomNavigationBar(
         backgroundColor: const Color(0xFF1D1B36),
         selectedItemColor: const Color(0xFFF97316),
         unselectedItemColor: Colors.white54,
-        currentIndex: _currentIndex,
+        currentIndex: safeIndex,
         type: BottomNavigationBarType.fixed,
         onTap: (val) => setState(() => _currentIndex = val),
         items: [
-          const BottomNavigationBarItem(icon: Icon(Icons.thumb_up), label: 'For You'),
-          const BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Follow'),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.thumb_up),
+            label: 'For You',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.people),
+            label: 'Follow',
+          ),
           if (isFemaleStreamer)
             const BottomNavigationBarItem(
               icon: Icon(Icons.live_tv, color: Colors.pinkAccent),
               label: 'Go Live',
             ),
-          const BottomNavigationBarItem(icon: Icon(Icons.games), label: 'Game'),
-          const BottomNavigationBarItem(icon: Icon(Icons.message), label: 'Messages'),
-          const BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Me'),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.games),
+            label: 'Game',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.message),
+            label: 'Messages',
+          ),
+          const BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Me',
+          ),
         ],
       ),
     );
