@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'chat_sync_store.dart';
 import 'recharge_gems_dialog.dart';
 import 'voice_recorder_helper.dart';
@@ -21,6 +22,7 @@ class PrivateChatScreen extends StatefulWidget {
 
 class _PrivateChatScreenState extends State<PrivateChatScreen> {
   final TextEditingController _messageController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
   bool _isEmojiPickerVisible = false;
   late final ValueNotifier _messagesNotifier;
 
@@ -52,21 +54,136 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
       type: type,
     );
 
+    final currentList = List.from(_messagesNotifier.value as List);
+    final lastItem = currentList.isNotEmpty ? currentList.last : null;
+    final alreadyAdded = lastItem is Map &&
+        lastItem['sender'] == 'user' &&
+        lastItem['text'] == textToSend &&
+        lastItem['type'] == type;
+
+    if (!alreadyAdded) {
+      currentList.add({
+        'sender': 'user',
+        'text': textToSend,
+        'type': type,
+      });
+      _messagesNotifier.value = currentList;
+    }
+
     if (customText == null) {
       _messageController.clear();
+    }
+    if (mounted) {
+      setState(() {});
     }
   }
 
   void _addEmoji(String emoji) {
-    setState(() {
-      _messageController.text += emoji;
-    });
+    final currentText = _messageController.text;
+    _messageController.text = '$currentText$emoji';
+    _messageController.selection = TextSelection.fromPosition(
+      TextPosition(offset: _messageController.text.length),
+    );
   }
 
-  void _pickImageFromGallery() {
-    _sendMessage(customText: '[Photo Attachment 📷]', type: 'image');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Photo selected and sent from gallery!')),
+  Future<void> _openMediaSource(ImageSource source) async {
+    try {
+      final XFile? pickedFile = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 80,
+      );
+      if (pickedFile == null) return;
+
+      final label = source == ImageSource.camera
+          ? '[Camera Photo 📷: ${pickedFile.name}]'
+          : '[Gallery Photo 🖼️: ${pickedFile.name}]';
+
+      _sendMessage(customText: label, type: 'image');
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              source == ImageSource.camera
+                  ? 'Camera photo sent!'
+                  : 'Gallery photo sent!',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open media: $e')),
+        );
+      }
+    }
+  }
+
+  void _showMediaOptionsSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1D1B36),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Choose Photo Source',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFF2E2A54),
+                    child: Icon(Icons.photo_library, color: Colors.greenAccent),
+                  ),
+                  title: const Text(
+                    'Gallery',
+                    style: TextStyle(color: Colors.white, fontSize: 15),
+                  ),
+                  subtitle: const Text(
+                    'Pick an existing photo from your phone',
+                    style: TextStyle(color: Colors.white54, fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openMediaSource(ImageSource.gallery);
+                  },
+                ),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFF2E2A54),
+                    child: Icon(Icons.camera_alt, color: Colors.orangeAccent),
+                  ),
+                  title: const Text(
+                    'Camera',
+                    style: TextStyle(color: Colors.white, fontSize: 15),
+                  ),
+                  subtitle: const Text(
+                    'Take a new photo with camera',
+                    style: TextStyle(color: Colors.white54, fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openMediaSource(ImageSource.camera);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -331,6 +448,8 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                     Expanded(
                       child: TextField(
                         controller: _messageController,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _sendMessage(),
                         style: const TextStyle(color: Colors.white, fontSize: 14),
                         decoration: InputDecoration(
                           hintText: 'Send message',
@@ -357,7 +476,7 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                   children: [
                     IconButton(
                       icon: const Icon(Icons.image, color: Colors.greenAccent, size: 22),
-                      onPressed: _pickImageFromGallery,
+                      onPressed: _showMediaOptionsSheet,
                     ),
                     IconButton(
                       icon: const Icon(Icons.emoji_emotions, color: Colors.amber, size: 22),
@@ -418,23 +537,4 @@ class _PrivateChatScreenState extends State<PrivateChatScreen> {
                       itemCount: _emojis.length,
                       itemBuilder: (context, index) {
                         return GestureDetector(
-                          onTap: () => _addEmoji(_emojis[index]),
-                          child: Center(
-                            child: Text(
-                              _emojis[index],
-                              style: const TextStyle(fontSize: 22),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
+                          onTap: () => _addEmoji(_emojis[i
