@@ -6,6 +6,7 @@ import '../block5_live_streaming/live_streamer_model.dart';
 import '../block5_live_streaming/live_streamer_grid_card.dart';
 import '../block6_party_room/party_room_hub.dart';
 import '../block8_match_tab/match_screen.dart';
+import '../block12_me_profile/settings_hub_store.dart';
 
 class HotAndLiveContainerTab extends StatefulWidget {
   const HotAndLiveContainerTab({super.key});
@@ -21,18 +22,27 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab>
   String _searchQuery = '';
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
+  final SettingsHubStore _hub = SettingsHubStore.instance;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    _hub.stateRevision.addListener(_onHubUpdated);
   }
 
   @override
   void dispose() {
+    _hub.stateRevision.removeListener(_onHubUpdated);
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onHubUpdated() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _openCountryFilter() async {
@@ -44,6 +54,7 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab>
       setState(() {
         _selectedCountry = result.toString();
       });
+      _hub.triggerAlertFeedback(playSound: true, vibrate: true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -60,7 +71,14 @@ class _HotAndLiveContainerTabState extends State<HotAndLiveContainerTab>
     final List matched = [];
     for (var i = 0; i < sourceList.length; i++) {
       final streamer = sourceList[i];
-      final nameLower = '${streamer.name}'.toLowerCase();
+      final idStr = '${streamer.id}';
+      final nameStr = '${streamer.name}';
+
+      if (_hub.isUserBlocked(idStr) || _hub.isUserBlocked(nameStr)) {
+        continue;
+      }
+
+      final nameLower = nameStr.toLowerCase();
       final bioLower = '${streamer.bio}'.toLowerCase();
       final categoryLower = '${streamer.category}'.toLowerCase();
       final countryLower = _selectedCountry.toLowerCase();
