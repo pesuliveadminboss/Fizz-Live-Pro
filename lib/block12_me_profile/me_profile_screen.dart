@@ -8,7 +8,6 @@ import 'beans_center_income_screen.dart';
 import 'svip_screen.dart';
 import 'my_level_screen.dart';
 import 'my_bag_screen.dart';
-import 'signin_and_reward_screen.dart';
 import 'payment_details_screen.dart';
 import 'me_settings_screen.dart';
 import 'settings_hub_store.dart';
@@ -23,6 +22,7 @@ class MeProfileScreen extends StatefulWidget {
 class _MeProfileScreenState extends State<MeProfileScreen> {
   final MeProfileStateStore _store = MeProfileStateStore.instance;
   final SettingsHubStore _hub = SettingsHubStore.instance;
+  bool _claimedTodayReward = false;
 
   @override
   void initState() {
@@ -63,6 +63,81 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  void _openDailySignInSheet() {
+    _hub.triggerAlertFeedback(playSound: true, vibrate: true);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1B192B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Daily Sign-in & Rewards',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Check in daily to collect bonus Gems for live rooms and chat.',
+                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _claimedTodayReward
+                              ? Colors.green
+                              : Colors.amber,
+                          foregroundColor: _claimedTodayReward
+                              ? Colors.white
+                              : Colors.black,
+                        ),
+                        onPressed: _claimedTodayReward
+                            ? null
+                            : () {
+                                _store.addGems(100);
+                                setState(() {
+                                  _claimedTodayReward = true;
+                                });
+                                setModalState(() {});
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Claimed +100 daily Gems!'),
+                                  ),
+                                );
+                              },
+                        child: Text(
+                          _claimedTodayReward
+                              ? 'Already Claimed Today'
+                              : 'Claim +100 Gems',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _buildWalletRow() {
@@ -305,7 +380,7 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
             icon: Icons.card_giftcard,
             iconColor: Colors.orangeAccent,
             title: 'Daily Sign-in & Rewards',
-            onTap: () => _openRoute(const SignInAndRewardScreen()),
+            onTap: _openDailySignInSheet,
           ),
           _buildQuickMenuCard(
             icon: Icons.payment,
