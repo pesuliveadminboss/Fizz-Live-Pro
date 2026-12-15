@@ -11,27 +11,28 @@ class SettingsVerificationStore {
   static const String _prefsRejectedVerificationsKey =
       'fizz_rejected_female_verifications_v1';
 
-  final List> pendingFemaleVerifications =
-      >[];
+  final List pendingFemaleVerifications = [];
 
-  final Set<String> _rejectedVerificationKeys = <String>{};
+  final Set _rejectedVerificationKeys = {};
 
-  Future<void> loadFromPrefs(SharedPreferences prefs) async {
+  Future loadFromPrefs(SharedPreferences prefs) async {
     try {
       final rejectedList =
-          prefs.getStringList(_prefsRejectedVerificationsKey) ?? <String>[];
-      _rejectedVerificationKeys
-        ..clear()
-        ..addAll(rejectedList);
+          prefs.getStringList(_prefsRejectedVerificationsKey) ?? [];
+      _rejectedVerificationKeys.clear();
+      for (var i = 0; i < rejectedList.length; i++) {
+        _rejectedVerificationKeys.add('${rejectedList[i]}');
+      }
 
       final rawPending = prefs.getString(_prefsPendingVerificationsKey);
       pendingFemaleVerifications.clear();
       if (rawPending != null && rawPending.isNotEmpty) {
         final decodedPending = jsonDecode(rawPending);
         if (decodedPending is List) {
-          for (final item in decodedPending) {
+          for (var i = 0; i < decodedPending.length; i++) {
+            final item = decodedPending[i];
             if (item is Map) {
-              pendingFemaleVerifications.add(Map<String, dynamic>.from(item));
+              pendingFemaleVerifications.add(Map.from(item));
             }
           }
         }
@@ -39,20 +40,24 @@ class SettingsVerificationStore {
     } catch (_) {}
   }
 
-  Future<void> saveToPrefs(SharedPreferences prefs) async {
+  Future saveToPrefs(SharedPreferences prefs) async {
     try {
+      final rejectedToSave = [];
+      for (final item in _rejectedVerificationKeys) {
+        rejectedToSave.add('$item');
+      }
       await prefs.setString(
         _prefsPendingVerificationsKey,
         jsonEncode(pendingFemaleVerifications),
       );
       await prefs.setStringList(
         _prefsRejectedVerificationsKey,
-        _rejectedVerificationKeys.toList(),
+        rejectedToSave.cast<String>(),
       );
     } catch (_) {}
   }
 
-  bool isVerificationRejected(String identifierOrId, Set<String> burnedIds) {
+  bool isVerificationRejected(String identifierOrId, Set burnedIds) {
     final clean = identifierOrId.trim().toLowerCase();
     if (clean.isEmpty) return false;
     return _rejectedVerificationKeys.contains(clean) ||
@@ -65,7 +70,7 @@ class SettingsVerificationStore {
     required String country,
     required String dob,
     required int confidenceScore,
-    required List<String> capturedSteps,
+    required List capturedSteps,
     required String photoTag,
   }) {
     final cleanIdentifier = identifier.trim().toLowerCase();
@@ -83,7 +88,7 @@ class SettingsVerificationStore {
       'country': country.trim().isEmpty ? 'India' : country.trim(),
       'dob': dob.trim().isEmpty ? '10/10/2000' : dob.trim(),
       'confidenceScore': confidenceScore,
-      'stepsCompleted': capturedSteps,
+      'stepsCompleted': List.from(capturedSteps),
       'photoTag': photoTag,
       'status': 'pending',
       'submittedAt': DateTime.now().toIso8601String(),
@@ -92,11 +97,12 @@ class SettingsVerificationStore {
     return requestId;
   }
 
-  Map<String, dynamic>? removePendingByRequestId(String requestId) {
+  Map? removePendingByRequestId(String requestId) {
     final idx = pendingFemaleVerifications
         .indexWhere((item) => '${item['requestId']}' == requestId);
     if (idx < 0) return null;
-    return Map<String, dynamic>.from(pendingFemaleVerifications.removeAt(idx));
+    final removed = pendingFemaleVerifications.removeAt(idx);
+    return removed is Map ? Map.from(removed) : null;
   }
 
   void markRejectedKey(String identifier) {
