@@ -61,87 +61,6 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
     );
   }
 
-  void _openAdminEmailGateDialog() {
-    if (_adminGuard.isAdminUnlocked) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const AdminControlPanelScreen()),
-      );
-      return;
-    }
-
-    final emailCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          backgroundColor: const Color(0xFF1B192B),
-          title: const Text(
-            'Admin Email Login',
-            style: TextStyle(color: Colors.amber, fontSize: 17),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Enter your registered Admin Email to unlock Admin Full Control. Other emails stay in normal User/Streamer mode.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: 'Enter email address',
-                  hintStyle: const TextStyle(color: Colors.white38),
-                  filled: true,
-                  fillColor: const Color(0xFF121026),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white60),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                final inputEmail = emailCtrl.text.trim();
-                final matched = _adminGuard.evaluateLoginEmail(inputEmail);
-                Navigator.pop(ctx);
-                if (matched) {
-                  _showSnack('Admin verified — Full Control unlocked');
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const AdminControlPanelScreen(),
-                    ),
-                  );
-                } else {
-                  _showSnack('Standard email — User / Streamer mode');
-                }
-              },
-              child: const Text(
-                'Continue',
-                style: TextStyle(color: Colors.amber),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   void _openLanguagePicker() {
     String query = '';
 
@@ -541,7 +460,7 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                       ...List.generate(_hub.savedAccounts.length, (index) {
                         final acc = _hub.savedAccounts[index];
                         final accId = '${acc['userId']}';
-                         final accName = '${acc['name']}';
+                        final accName = '${acc['name']}';
                         final accMethod = '${acc['method']}';
                         final likesList = acc['likedIds'] is List
                             ? List.from(acc['likedIds'])
@@ -719,7 +638,6 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
                             }
                             Navigator.pop(ctx);
                             if (isAdmin) {
-                              _showSnack('Admin Email detected — Full Control');
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -926,7 +844,6 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
   Widget build(BuildContext context) {
     final soundOn = _hub.notificationSoundEnabled.value;
     final vibOn = _hub.notificationVibrationEnabled.value;
-    final adminUnlocked = _adminGuard.isAdminUnlocked;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0C),
@@ -1059,13 +976,6 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
             showArrow: true,
             onTap: _openCleanCacheDialog,
           ),
-          _buildDivider(),
-          _buildRow(
-            title: 'Admin Email Gate',
-            trailingText: adminUnlocked ? 'Unlocked' : 'Verify',
-            showArrow: true,
-            onTap: _openAdminEmailGateDialog,
-          ),
           const SizedBox(height: 18),
           Center(
             child: TextButton(
@@ -1100,5 +1010,3 @@ class _MeSettingsScreenState extends State<MeSettingsScreen> {
     );
   }
 }
-          
-           
