@@ -1,3 +1,6 @@
+
+import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,6 +24,26 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   bool _isAgreementChecked = false;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
   bool _isGoogleSigningIn = false;
+
+  static const List> _countryCodes = [
+    {'flag': '🇮🇳', 'name': 'India', 'code': '+91'},
+    {'flag': '🇺🇸', 'name': 'United States', 'code': '+1'},
+    {'flag': '🇬🇧', 'name': 'United Kingdom', 'code': '+44'},
+    {'flag': '🇦🇪', 'name': 'UAE', 'code': '+971'},
+    {'flag': '🇸🇬', 'name': 'Singapore', 'code': '+65'},
+    {'flag': '🇲🇾', 'name': 'Malaysia', 'code': '+60'},
+    {'flag': '🇱🇰', 'name': 'Sri Lanka', 'code': '+94'},
+    {'flag': '🇦🇺', 'name': 'Australia', 'code': '+61'},
+    {'flag': '🇨🇦', 'name': 'Canada', 'code': '+1'},
+    {'flag': '🇩🇪', 'name': 'Germany', 'code': '+49'},
+    {'flag': '🇫🇷', 'name': 'France', 'code': '+33'},
+    {'flag': '🇯🇵', 'name': 'Japan', 'code': '+81'},
+    {'flag': '🇸🇦', 'name': 'Saudi Arabia', 'code': '+966'},
+    {'flag': '🇶🇦', 'name': 'Qatar', 'code': '+974'},
+    {'flag': '🇵🇰', 'name': 'Pakistan', 'code': '+92'},
+    {'flag': '🇧🇩', 'name': 'Bangladesh', 'code': '+880'},
+    {'flag': '🇳🇵', 'name': 'Nepal', 'code': '+977'},
+  ];
 
   @override
   void initState() {
@@ -398,58 +421,234 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   void _showPhoneOtpModal() {
     final phoneController = TextEditingController();
     final otpController = TextEditingController();
+    Map<String, String> selectedCountry = _countryCodes.first;
     bool otpSent = false;
+    int secondsLeft = 0;
+    String generatedOtp = '';
+    String? errorMsg;
+    Timer? countdownTimer;
+
+    void startTimer(StateSetter setDialogState) {
+      countdownTimer?.cancel();
+      setDialogState(() {
+        secondsLeft = 30;
+      });
+      countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (secondsLeft <= 1) {
+          timer.cancel();
+          setDialogState(() {
+            secondsLeft = 0;
+          });
+        } else {
+          setDialogState(() {
+            secondsLeft -= 1;
+          });
+        }
+      });
+    }
 
     showDialog(
       context: context,
+      barrierDismissible: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF1E1E2C),
-          title: Text(otpSent ? 'Enter OTP Code' : 'Phone Number Login',
-              style: const TextStyle(color: Colors.white)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!otpSent)
-                TextField(
-                  controller: phoneController,
-                  style: const TextStyle(color: Colors.white),
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                      hintText: 'Enter Mobile Number',
-                      hintStyle: TextStyle(color: Colors.white54)),
-                )
-              else
-                TextField(
-                  controller: otpController,
-                  style: const TextStyle(color: Colors.white),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      hintText: 'Enter 4-digit OTP',
-                      hintStyle: TextStyle(color: Colors.white54)),
-                ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE94057)),
-                onPressed: () {
-                  if (!otpSent) {
-                    if (phoneController.text.isNotEmpty) {
-                      setDialogState(() => otpSent = true);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('OTP sent to mobile!')));
-                    }
-                  } else {
-                    Navigator.pop(ctx);
-                    _handleLoginAction('phone', phoneController.text);
-                  }
-                },
-                child: Text(otpSent ? 'Verify OTP & Enter' : 'Get OTP',
-                    style: const TextStyle(color: Colors.white)),
+        builder: (context, setDialogState) {
+          void sendOtp() {
+            final cleanPhone =
+                phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
+            if (cleanPhone.length < 6) {
+              setDialogState(() {
+                errorMsg = 'Please enter a valid mobile number';
+              });
+              return;
+            }
+            generatedOtp = (1000 + Random().nextInt(9000)).toString();
+            final fullNumber = '${selectedCountry['code']}$cleanPhone';
+            setDialogState(() {
+              otpSent = true;
+              errorMsg = null;
+            });
+            startTimer(setDialogState);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('OTP sent to $fullNumber (OTP: $generatedOtp)')),
+            );
+          }
+
+          return WillPopScope(
+            onWillPop: () async {
+              countdownTimer?.cancel();
+              return true;
+            },
+            child: AlertDialog(
+              backgroundColor: const Color(0xFF1E1E2C),
+              title: Text(
+                otpSent ? 'Enter OTP Code' : 'Phone Number Login',
+                style: const TextStyle(color: Colors.white),
               ),
-            ],
-          ),
-        ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF141420),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton>(
+                            value: selectedCountry,
+                            dropdownColor: const Color(0xFF1E1E2C),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
+                            onChanged: otpSent
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setDialogState(() {
+                                        selectedCountry = val;
+                                      });
+                                    }
+                                  },
+                            items: _countryCodes.map((c) {
+                              return DropdownMenuItem>(
+                                value: c,
+                                child: Text(
+                                  '${c['flag']} ${c['code']}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: phoneController,
+                          enabled: !otpSent,
+                          style: const TextStyle(color: Colors.white),
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                            hintText: 'Enter Mobile Number',
+                            hintStyle: TextStyle(color: Colors.white54),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (otpSent) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: otpController,
+                      style: const TextStyle(color: Colors.white),
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: const InputDecoration(
+                        counterText: '',
+                        hintText: 'Enter OTP',
+                        hintStyle: TextStyle(color: Colors.white54),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                        secondsLeft > 0
+                              ? 'Resend in ${secondsLeft}s'
+                              : 'OTP not received?',
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 12,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: secondsLeft == 0 ? sendOtp : null,
+                          child: Text(
+                            'Resend OTP',
+                            style: TextStyle(
+                              color: secondsLeft == 0
+                                  ? const Color(0xFFE94057)
+                                  : Colors.white38,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(
+                        color: Color(0xFFFF6B81),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white70,
+                            side: const BorderSide(color: Colors.white24),
+                          ),
+                          onPressed: () {
+                            countdownTimer?.cancel();
+                            Navigator.pop(ctx);
+                          },
+                          child: const Text('Cancel'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFE94057),
+                          ),
+                          onPressed: () {
+                            if (!otpSent) {
+                              sendOtp();
+                            } else {
+                              final entered = otpController.text.trim();
+                              if (entered.isEmpty || entered != generatedOtp) {
+                                setDialogState(() {
+                                  errorMsg = 'Valid OTP is required to enter';
+                                });
+                                return;
+                              }
+                              countdownTimer?.cancel();
+                              final cleanPhone = phoneController.text
+                                  .replaceAll(RegExp(r'[^0-9]'), '');
+                              final fullPhone =
+                                  '${selectedCountry['code']}$cleanPhone';
+                              Navigator.pop(ctx);
+                              _handleLoginAction('phone', fullPhone);
+                            }
+                          },
+                          child: Text(
+                            otpSent ? 'Verify & Enter' : 'Get OTP',
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
