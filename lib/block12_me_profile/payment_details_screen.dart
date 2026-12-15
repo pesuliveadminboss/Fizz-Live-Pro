@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'me_profile_state_store.dart';
 import 'settings_hub_store.dart';
 
 class PaymentDetailsScreen extends StatefulWidget {
@@ -16,11 +15,10 @@ class PaymentDetailsScreen extends StatefulWidget {
 }
 
 class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
-  final MeProfileStateStore _profileStore = MeProfileStateStore.instance;
   final SettingsHubStore _hub = SettingsHubStore.instance;
 
   List _buildRechargeRecords() {
-    final records = [
+    return [
       {
         'dateRange': '2026-11-15 - 2026-12-15',
         'title': 'Recharge',
@@ -35,52 +33,6 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen> {
         'status': 'Success',
       },
     ];
-
-    try {
-      final rawTxns = _profileStore.transactions;
-      for (var i = 0; i < rawTxns.length; i++) {
-        final item = rawTxns[i];
-        if (item is Map) {
-          final kindText = '${item['type'] ?? item['title'] ?? 'Recharge'}';
-          final lowerKind = kindText.toLowerCase();
-          if (lowerKind.contains('recharge') ||
-              lowerKind.contains('gem') ||
-              lowerKind.contains('coin') ||
-              lowerKind.contains('diamond') ||
-              lowerKind.contains('pack') ||
-              lowerKind.contains('top')) {
-            final statusRaw = '${item['status'] ?? 'Success'}';
-            final isFail = statusRaw.toLowerCase().contains('fail');
-            final coinsVal = item['coins'] ?? item['gems'] ?? 0;
-            final amtRaw = item['amount'] ?? '₹200.00';
-            final amtStr = '$amtRaw'.startsWith('₹') ? '$amtRaw' : '₹$amtRaw';
-            final timeStr = '${item['time'] ?? '2026-12-03 18:43:06'}';
-            final datePart =
-                timeStr.length >= 10 ? timeStr.substring(0, 10) : '2026-12-03';
-            final ordNum =
-                '${item['orderNumber'] ?? '1796303586878915026iyvHo${i + 1}'}';
-            final payOrdId =
-                '${item['paymentOrderId'] ?? '2026120313130700459138${i + 4}'}';
-
-            records.add({
-              'dateRange': '2026-11-15 - 2026-12-15',
-              'title': 'Recharge',
-              'coins': coinsVal,
-              'amount': amtStr,
-              'orderNumber': ordNum,
-              'paymentOrderId': payOrdId,
-              'dateLabel': datePart,
-              'orderTime': timeStr,
-              'paymentTime': timeStr,
-              'paymentMethod': '${item['method'] ?? 'Web Pay'}',
-              'status': isFail ? 'Failed' : 'Success',
-            });
-          }
-        }
-      }
-    } catch (_) {}
-
-    return records;
   }
 
   void _openContactUsPage(Map record) {
@@ -536,7 +488,7 @@ class _RechargeReceiptDetailScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                       ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -892,4 +844,3 @@ class _RechargeContactUsScreenState extends State<_RechargeContactUsScreen> {
     );
   }
 }
-                      
