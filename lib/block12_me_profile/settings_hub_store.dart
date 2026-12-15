@@ -36,7 +36,6 @@ class SettingsHubStore {
   final Set _burnedIds = {};
   final Map _loginKeyToSixDigitId = {};
 
-  // Blocked users list: each item is a Map with 'id', 'name', 'reason'
   final List blockedUsers = [
     {
       'id': 'user_block_01',
@@ -50,10 +49,8 @@ class SettingsHubStore {
     },
   ];
 
-  // Saved accounts in this device
   final List savedAccounts = [];
 
-  // Backup vault keyed by 6-digit userId
   final Map accountBackupVault = {};
 
   String activeUserId = '';
@@ -65,7 +62,6 @@ class SettingsHubStore {
   List activeLikedIds = [];
   List activeFavoriteIds = [];
 
-  // Indian state languages + requested global languages
   final List appLanguages = [
     'English',
     'Tamil (தமிழ்)',
@@ -96,7 +92,6 @@ class SettingsHubStore {
     'Santali (ᱥᱟᱱᱛᱟᱲᱤ)',
   ];
 
-  // 5 Icon Styles
   final List iconStyles = [
     {
       'name': 'Classic Neon',
@@ -291,6 +286,7 @@ class SettingsHubStore {
           });
         }
       }
+
       final storedActiveId = prefs.getString(_prefsActiveIdKey) ?? '';
       if (storedActiveId.isNotEmpty &&
           accountBackupVault.containsKey(storedActiveId) &&
@@ -302,15 +298,15 @@ class SettingsHubStore {
         activeGender = '${target['gender'] ?? 'Female'}';
         activeCountry = '${target['country'] ?? 'India'}';
         activeDob = '${target['dob'] ?? '10/10/2000'}';
-        activeLikedIds =
-            target['likedIds'] is List ? List.from(target['likedIds']) : [];
-        activeFavoriteIds = target['favoriteIds'] is List
-            ? List.from(target['favoriteIds'])
-            : [];
+        final rawLikes = target['likedIds'];
+        activeLikedIds = rawLikes is List ? List.from(rawLikes) : [];
+        final rawFavs = target['favoriteIds'];
+        activeFavoriteIds = rawFavs is List ? List.from(rawFavs) : [];
       }
       _bump();
     } catch (_) {}
   }
+
   Future _persistToDisk() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -564,10 +560,10 @@ class SettingsHubStore {
       activeGender = '${saved['gender'] ?? gender}';
       activeCountry = '${saved['country'] ?? country}';
       activeDob = '${saved['dob'] ?? dob}';
-      activeLikedIds =
-          saved['likedIds'] is List ? List.from(saved['likedIds']) : [];
-      activeFavoriteIds =
-          saved['favoriteIds'] is List ? List.from(saved['favoriteIds']) : [];
+      final savedLikes = saved['likedIds'];
+      activeLikedIds = savedLikes is List ? List.from(savedLikes) : [];
+      final savedFavs = saved['favoriteIds'];
+      activeFavoriteIds = savedFavs is List ? List.from(savedFavs) : [];
     } else {
       activeLikedIds = [];
       activeFavoriteIds = [];
@@ -602,7 +598,6 @@ class SettingsHubStore {
     _saveActiveAccountSnapshot();
     _bump();
   }
-
   void switchToAccountById(String userId) {
     _saveActiveAccountSnapshot();
     if (_burnedIds.contains(userId)) return;
@@ -614,10 +609,10 @@ class SettingsHubStore {
       activeGender = '${target['gender'] ?? 'Female'}';
       activeCountry = '${target['country'] ?? 'India'}';
       activeDob = '${target['dob'] ?? '10/10/2000'}';
-      activeLikedIds =
-          target['likedIds'] is List ? List.from(target['likedIds']) : [];
-      activeFavoriteIds =
-          target['favoriteIds'] is List ? List.from(target['favoriteIds']) : [];
+      final targetLikes = target['likedIds'];
+      activeLikedIds = targetLikes is List ? List.from(targetLikes) : [];
+      final targetFavs = target['favoriteIds'];
+      activeFavoriteIds = targetFavs is List ? List.from(targetFavs) : [];
       _persistToDisk();
       _bump();
     }
