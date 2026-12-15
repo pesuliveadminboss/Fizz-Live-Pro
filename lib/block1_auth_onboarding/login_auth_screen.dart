@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -9,7 +8,7 @@ import '../block12_me_profile/admin_access_guard.dart';
 import '../block12_me_profile/settings_hub_store.dart';
 
 class GlobalAuthRegistry {
-  static final Set<String> registeredIdentifiers = {};
+  static final Set registeredIdentifiers = {};
   static String userGender = 'Female';
 }
 
@@ -17,15 +16,15 @@ class LoginAuthScreen extends StatefulWidget {
   const LoginAuthScreen({super.key});
 
   @override
-  State<LoginAuthScreen> createState() => _LoginAuthScreenState();
+  State createState() => _LoginAuthScreenState();
 }
 
-class _LoginAuthScreenState extends State<LoginAuthScreen> {
+class _LoginAuthScreenState extends State {
   bool _isAgreementChecked = false;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
   bool _isGoogleSigningIn = false;
 
-  static const List> _countryCodes = [
+  static const List _countryCodes = [
     {'flag': '🇮🇳', 'name': 'India', 'code': '+91'},
     {'flag': '🇺🇸', 'name': 'United States', 'code': '+1'},
     {'flag': '🇬🇧', 'name': 'United Kingdom', 'code': '+44'},
@@ -52,7 +51,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
   }
 
   // Check if user has already completed profile previously using SharedPreferences
-  Future<void> _checkExistingLogin() async {
+  Future _checkExistingLogin() async {
     final prefs = await SharedPreferences.getInstance();
     bool isProfileCompleted = prefs.getBool('is_profile_completed') ?? false;
 
@@ -121,7 +120,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
     };
   }
 
-  Future<void> _completeGoogleContinue(Map analyzed) async {
+  Future _completeGoogleContinue(Map analyzed) async {
     if (!_isAgreementChecked) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -234,7 +233,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
     return mounted ? context : null;
   }
 
-  Future<void> _showGooglePicker() async {
+  Future _showGooglePicker() async {
     if (!_isAgreementChecked) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -345,7 +344,8 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                       isSelected
                           ? Icons.radio_button_checked
                           : Icons.radio_button_unchecked,
-                      color: isSelected ? const Color(0xFFE94057) : Colors.white38,
+                      color:
+                          isSelected ? const Color(0xFFE94057) : Colors.white38,
                     ),
                     onTap: () {
                       setSheetState(() {
@@ -417,11 +417,10 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
       ),
     );
   }
-
   void _showPhoneOtpModal() {
     final phoneController = TextEditingController();
     final otpController = TextEditingController();
-    Map<String, String> selectedCountry = _countryCodes.first;
+    Map selectedCountry = _countryCodes.first;
     bool otpSent = false;
     int secondsLeft = 0;
     String generatedOtp = '';
@@ -469,7 +468,8 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
             });
             startTimer(setDialogState);
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('OTP sent to $fullNumber (OTP: $generatedOtp)')),
+              SnackBar(
+                  content: Text('OTP sent to $fullNumber (OTP: $generatedOtp)')),
             );
           }
 
@@ -497,7 +497,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: DropdownButtonHideUnderline(
-                          child: DropdownButton>(
+                          child: DropdownButton(
                             value: selectedCountry,
                             dropdownColor: const Color(0xFF1E1E2C),
                             style: const TextStyle(
@@ -507,14 +507,14 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                             onChanged: otpSent
                                 ? null
                                 : (val) {
-                                    if (val != null) {
+                                    if (val is Map) {
                                       setDialogState(() {
                                         selectedCountry = val;
                                       });
                                     }
                                   },
                             items: _countryCodes.map((c) {
-                              return DropdownMenuItem>(
+                              return DropdownMenuItem(
                                 value: c,
                                 child: Text(
                                   '${c['flag']} ${c['code']}',
@@ -561,7 +561,7 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                        secondsLeft > 0
+                          secondsLeft > 0
                               ? 'Resend in ${secondsLeft}s'
                               : 'OTP not received?',
                           style: const TextStyle(
@@ -652,7 +652,6 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -660,7 +659,8 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            Positioned(top: 30, left: 20, child: _circleBubble(Colors.pink, 'A')),
+            Positioned(
+                top: 30, left: 20, child: _circleBubble(Colors.pink, 'A')),
             Positioned(
                 top: 50, right: 30, child: _circleBubble(Colors.purple, 'B')),
             Positioned(
