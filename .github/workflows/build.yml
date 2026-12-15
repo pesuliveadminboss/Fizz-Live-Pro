@@ -20,19 +20,51 @@ jobs:
           channel: 'stable'
       - name: Generate and copy Android scaffold properly
         run: |
+          if [ -f "google-services.json" ]; then
+            cp google-services.json /tmp/google-services.json
+          elif [ -f "android/app/google-services.json" ]; then
+            cp android/app/google-services.json /tmp/google-services.json
+          fi
+
           flutter create temp_app --platforms=android --project-name=fizz_live_pro
           mkdir -p android
           cp -r temp_app/android/* android/
           rm -rf temp_app
+
+          if [ -f "/tmp/google-services.json" ]; then
+            mkdir -p android/app
+            cp /tmp/google-services.json android/app/google-services.json
+          fi
+
           sed -i 's/gradle-.*-all.zip/gradle-8.3-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties || true
           python3 - << 'EOF'
           import glob
+          import os
+
+          has_gs = os.path.exists('android/app/google-services.json')
 
           for path in glob.glob('android/**/*.gradle*', recursive=True):
               try:
                   with open(path, 'r', encoding='utf-8') as f:
                       text = f.read()
                   new_text = text.replace('7.3.0', '8.1.4')
+
+                  if has_gs and path.endswith('android/build.gradle') and 'google-services' not in new_text:
+                      if 'dependencies {' in new_text:
+                          new_text = new_text.replace(
+                              'dependencies {',
+                              "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'",
+                              1,
+                          )
+
+                  if has_gs and path.endswith('android/app/build.gradle') and 'com.google.gms.google-services' not in new_text:
+                      if "apply plugin: 'com.android.application'" in new_text:
+                          new_text = new_text.replace(
+                              "apply plugin: 'com.android.application'",
+                              "apply plugin: 'com.android.application'\napply plugin: 'com.google.gms.google-services'",
+                              1,
+                          )
+
                   if new_text != text:
                       with open(path, 'w', encoding='utf-8') as f:
                           f.write(new_text)
