@@ -139,7 +139,6 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
       },
     );
   }
-
   Widget _buildWalletRow() {
     return Row(
       children: [
@@ -257,6 +256,11 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
     final displayId = _hub.activeUserId.trim().isNotEmpty
         ? _hub.activeUserId
         : _store.userId;
+    final genderSymbol = _hub.activeGenderSymbol;
+    final ageValue = _hub.activeAge;
+    final countryValue = _hub.activeCountry.trim().isNotEmpty
+        ? _hub.activeCountry
+        : _store.regionText;
     final iconAccent = _resolveIconStyleColor();
 
     return Scaffold(
@@ -299,7 +303,7 @@ class _MeProfileScreenState extends State<MeProfileScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'ID: $displayId • ${_hub.activeLoginMethod}',
+                          'ID: $displayId • $genderSymbol $ageValue yrs • $countryValue',
                           style: const TextStyle(
                             color: Colors.white60,
                             fontSize: 12,
