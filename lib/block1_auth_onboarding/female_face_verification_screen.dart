@@ -25,7 +25,7 @@ class FemaleFaceVerificationScreen extends StatefulWidget {
 
 class _FemaleFaceVerificationScreenState
     extends State<FemaleFaceVerificationScreen> {
-  static const List> _steps = [
+  static const List _steps = [
     {
       'key': 'left',
       'title': 'Turn Head Left',
@@ -62,7 +62,7 @@ class _FemaleFaceVerificationScreenState
 
   int _currentStepIndex = 0;
   bool _isScanningStep = false;
-  final Set<String> _completedSteps = <String>{};
+  final Set _completedSteps = {};
   String? _statusNote;
 
   void _captureCurrentDirection() {
@@ -97,9 +97,9 @@ class _FemaleFaceVerificationScreenState
   void _evaluateFemaleAiResult() {
     final hub = SettingsHubStore.instance;
     final combinedSeed =
-        '${widget.identifier}_${widget.userName}_${DateTime.now().minute}'.toLowerCase();
+        '${widget.identifier}_${widget.userName}_${DateTime.now().minute}'
+            .toLowerCase();
 
-    // If previously rejected by Admin, block entry immediately
     if (hub.isVerificationRejected(widget.identifier)) {
       showDialog(
         context: context,
@@ -131,7 +131,6 @@ class _FemaleFaceVerificationScreenState
       return;
     }
 
-    // AI confidence check: clear female vs AI doubt (ambiguous/low-confidence case)
     final bool hasAmbiguousCue = combinedSeed.contains('doubt') ||
         combinedSeed.contains('test') ||
         combinedSeed.contains('male') ||
@@ -183,7 +182,6 @@ class _FemaleFaceVerificationScreenState
       return;
     }
 
-    // Clear Female AI match -> complete setup and allow entry
     hub.registerOrLoginAccount(
       userId: widget.identifier,
       name: widget.userName,
@@ -201,8 +199,10 @@ class _FemaleFaceVerificationScreenState
   @override
   Widget build(BuildContext context) {
     final activeStep = _steps[_currentStepIndex];
-    final double dx = (activeStep['dx'] as double) * (_isScanningStep ? 1.0 : 0.45);
-    final double dy = (activeStep['dy'] as double) * (_isScanningStep ? 1.0 : 0.45);
+    final double dx =
+        (activeStep['dx'] as double) * (_isScanningStep ? 1.0 : 0.45);
+    final double dy =
+        (activeStep['dy'] as double) * (_isScanningStep ? 1.0 : 0.45);
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0F1A),
@@ -352,4 +352,3 @@ class _FemaleFaceVerificationScreenState
     );
   }
 }
-
