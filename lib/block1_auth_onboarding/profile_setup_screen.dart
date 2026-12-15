@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'login_auth_screen.dart';
+import '../block12_me_profile/settings_hub_store.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   final String identifier;
@@ -20,7 +21,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   String _gender = 'Female'; // Female = Streamer (Go Live shown), Male = User
   String _selectedCountry = 'India';
   bool _is18PlusChecked = true;
-  final TextEditingController _dobController = TextEditingController(text: '10/10/2000');
+  final TextEditingController _dobController =
+      TextEditingController(text: '10/10/2000');
 
   @override
   void initState() {
@@ -29,10 +31,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   @override
+  void dispose() {
+    _nameController.dispose();
+    _dobController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0F0F1A),
-      appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Setup Your Profile', style: TextStyle(color: Colors.white))),
+      appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          title: const Text('Setup Your Profile',
+              style: TextStyle(color: Colors.white))),
       body: Padding(
         padding: const EdgeInsets.all(20.0),
         child: SingleChildScrollView(
@@ -40,10 +52,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Center(
-                child: CircleAvatar(radius: 40, backgroundColor: Colors.white24, child: Icon(Icons.camera_alt, color: Colors.white, size: 30)),
+                child: CircleAvatar(
+                    radius: 40,
+                    backgroundColor: Colors.white24,
+                    child:
+                        Icon(Icons.camera_alt, color: Colors.white, size: 30)),
               ),
               const SizedBox(height: 20),
-              const Text('Profile Name / Random ID', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              const Text('Profile Name / Random ID',
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 6),
               TextField(
                 controller: _nameController,
@@ -51,11 +68,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: const Color(0xFF1E1E2C),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none),
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('Gender (Male = User | Female = Streamer)', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              const Text('Gender (Male = User | Female = Streamer)',
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -75,7 +95,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              const Text('Country Selector', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              const Text('Country Selector',
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 value: _selectedCountry,
@@ -84,15 +105,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: const Color(0xFF1E1E2C),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none),
                 ),
-                items: ['India', 'America', 'Bangladesh', 'Pakistan', 'Russia', 'Africa', 'Madagascar']
+                items: [
+                  'India',
+                  'America',
+                  'Bangladesh',
+                  'Pakistan',
+                  'Russia',
+                  'Africa',
+                  'Madagascar'
+                ]
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                     .toList(),
                 onChanged: (val) => setState(() => _selectedCountry = val!),
               ),
               const SizedBox(height: 20),
-              const Text('Date of Birth', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              const Text('Date of Birth',
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 6),
               TextField(
                 controller: _dobController,
@@ -100,7 +132,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: const Color(0xFF1E1E2C),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none),
                 ),
               ),
               const SizedBox(height: 10),
@@ -109,9 +143,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   Checkbox(
                     value: _is18PlusChecked,
                     activeColor: const Color(0xFFE94057),
-                    onChanged: (val) => setState(() => _is18PlusChecked = val ?? true),
+                    onChanged: (val) =>
+                        setState(() => _is18PlusChecked = val ?? true),
                   ),
-                  const Text('I confirm I am 18 years of age or older (18+)', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                  const Text(
+                      'I confirm I am 18 years of age or older (18+)',
+                      style: TextStyle(color: Colors.white70, fontSize: 11)),
                 ],
               ),
               const SizedBox(height: 30),
@@ -121,14 +158,43 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE94057),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25)),
                   ),
                   onPressed: () {
-                    GlobalAuthRegistry.registeredIdentifiers.add(widget.identifier);
+                    final hub = SettingsHubStore.instance;
+                    final enteredName = _nameController.text.trim().isEmpty
+                        ? widget.defaultName
+                        : _nameController.text.trim();
+                    final dobText = _dobController.text.trim().isEmpty
+                        ? '10/10/2000'
+                        : _dobController.text.trim();
+
+                    hub.registerOrLoginAccount(
+                      userId: widget.identifier,
+                      name: enteredName,
+                      method: 'Profile',
+                      gender: _gender,
+                      country: _selectedCountry,
+                      dob: dobText,
+                    );
+                    hub.updateActiveProfileDetails(
+                      name: enteredName,
+                      gender: _gender,
+                      country: _selectedCountry,
+                      dob: dobText,
+                    );
+
+                    GlobalAuthRegistry.registeredIdentifiers
+                        .add(widget.identifier);
                     GlobalAuthRegistry.userGender = _gender;
                     Navigator.pushReplacementNamed(context, '/popups');
                   },
-                  child: const Text('Complete & Enter App', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                  child: const Text('Complete & Enter App',
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white)),
                 ),
               ),
             ],
