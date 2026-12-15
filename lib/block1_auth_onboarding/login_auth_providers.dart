@@ -9,7 +9,7 @@ class LoginAuthProviders {
 
   static final LoginAuthProviders instance = LoginAuthProviders._();
 
-  static const List> countryCodes = [
+  static const List countryCodes = [
     {'flag': '🇮🇳', 'name': 'India', 'code': '+91'},
     {'flag': '🇺🇸', 'name': 'United States', 'code': '+1'},
     {'flag': '🇬🇧', 'name': 'United Kingdom', 'code': '+44'},
@@ -29,7 +29,7 @@ class LoginAuthProviders {
     {'flag': '🇳🇵', 'name': 'Nepal', 'code': '+977'},
   ];
 
-  Map<String, dynamic> analyzeGoogleAccount(
+  Map analyzeGoogleAccount(
     String rawEmail, {
     String? displayName,
     String? providerId,
@@ -88,14 +88,13 @@ class LoginAuthProviders {
     };
   }
 
-  Future<void> signInWithGoogle({
+  Future signInWithGoogle({
     required BuildContext context,
     required GoogleSignIn googleSignIn,
     required bool isAgreementChecked,
     required bool isGoogleSigningIn,
     required void Function(bool signingIn) onSigningStateChanged,
-    required Future<void> Function(Map<String, dynamic> analyzed)
-        onGoogleAccountReady,
+    required Future Function(Map analyzed) onGoogleAccountReady,
   }) async {
     if (!isAgreementChecked) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -143,8 +142,7 @@ class LoginAuthProviders {
 
   void _showFallbackGoogleAccountSheet({
     required BuildContext context,
-    required Future<void> Function(Map<String, dynamic> analyzed)
-        onGoogleAccountReady,
+    required Future Function(Map analyzed) onGoogleAccountReady,
   }) {
     const accounts = [
       'fizzliveproadmin@gmail.com',
@@ -294,7 +292,7 @@ class LoginAuthProviders {
   }) {
     final phoneController = TextEditingController();
     final otpController = TextEditingController();
-    Map<String, String> selectedCountry = countryCodes.first;
+    Map selectedCountry = countryCodes.first;
     bool otpSent = false;
     int secondsLeft = 0;
     String generatedOtp = '';
@@ -372,7 +370,7 @@ class LoginAuthProviders {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: DropdownButtonHideUnderline(
-                          child: DropdownButton>(
+                          child: DropdownButton(
                             value: selectedCountry,
                             dropdownColor: const Color(0xFF1E1E2C),
                             style: const TextStyle(
@@ -382,14 +380,14 @@ class LoginAuthProviders {
                             onChanged: otpSent
                                 ? null
                                 : (val) {
-                                    if (val != null) {
+                                    if (val is Map) {
                                       setDialogState(() {
                                         selectedCountry = val;
                                       });
                                     }
                                   },
                             items: countryCodes.map((c) {
-                              return DropdownMenuItem>(
+                              return DropdownMenuItem(
                                 value: c,
                                 child: Text(
                                   '${c['flag']} ${c['code']}',
