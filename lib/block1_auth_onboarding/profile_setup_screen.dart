@@ -120,7 +120,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ]
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                     .toList(),
-                onChanged: (val) => setState(() => _selectedCountry = val!),
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _selectedCountry = val);
+                  }
+                },
               ),
               const SizedBox(height: 20),
               const Text('Date of Birth',
@@ -175,15 +179,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       name: enteredName,
                       method: 'Profile',
                       gender: _gender,
-                      country: _selectedCountry,
-                      dob: dobText,
                     );
-                    hub.updateActiveProfileDetails(
-                      name: enteredName,
-                      gender: _gender,
-                      country: _selectedCountry,
-                      dob: dobText,
-                    );
+
+                    final activeKey = hub.activeUserId;
+                    if (activeKey.isNotEmpty &&
+                        hub.accountBackupVault.containsKey(activeKey) &&
+                        hub.accountBackupVault[activeKey] is Map) {
+                      hub.accountBackupVault[activeKey]['country'] =
+                          _selectedCountry;
+                      hub.accountBackupVault[activeKey]['dob'] = dobText;
+                    }
 
                     GlobalAuthRegistry.registeredIdentifiers
                         .add(widget.identifier);
