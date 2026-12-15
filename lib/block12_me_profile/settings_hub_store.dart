@@ -1,10 +1,20 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SettingsHubStore {
-  SettingsHubStore._();
+  SettingsHubStore._() {
+    _hydrateFromDisk();
+  }
 
   static final SettingsHubStore instance = SettingsHubStore._();
+
+  static const String _prefsVaultKey = 'fizz_account_vault_v1';
+  static const String _prefsBurnedIdsKey = 'fizz_burned_ids_v1';
+  static const String _prefsNextIdKey = 'fizz_next_6digit_id_v1';
+  static const String _prefsActiveIdKey = 'fizz_active_user_id_v1';
+  static const int _startingSixDigitId = 800001;
 
   final ValueNotifier<String> selectedLanguage =
       ValueNotifier<String>('English');
@@ -23,6 +33,10 @@ class SettingsHubStore {
 
   final ValueNotifier<int> stateRevision = ValueNotifier<int>(0);
 
+  int _nextSixDigitCounter = _startingSixDigitId;
+  final Set<String> _burnedIds = <String>{};
+  final Map<String, String> _loginKeyToSixDigitId = <String, String>{};
+
   // Blocked users list: each item is a Map with 'id', 'name', 'reason'
   final List blockedUsers = [
     {
@@ -38,35 +52,19 @@ class SettingsHubStore {
   ];
 
   // Saved accounts in this device
-  final List savedAccounts = [
-    {
-      'userId': 'user_chandran_007',
-      'name': 'Chandran S',
-      'method': 'Phone / Fast Login',
-      'gender': 'Male',
-      'likedIds': ['streamer_1', 'streamer_2'],
-      'favoriteIds': ['streamer_1'],
-    },
-  ];
+  final List savedAccounts = [];
 
-  // Backup vault keyed by userId so Clean Cache + ID restore brings back old data
-  final Map accountBackupVault = {
-    'user_chandran_007': {
-      'userId': 'user_chandran_007',
-      'name': 'Chandran S',
-      'method': 'Phone / Fast Login',
-      'gender': 'Male',
-      'likedIds': ['streamer_1', 'streamer_2'],
-      'favoriteIds': ['streamer_1'],
-    },
-  };
+  // Backup vault keyed by 6-digit userId
+  final Map accountBackupVault = {};
 
-  String activeUserId = 'user_chandran_007';
-  String activeUserName = 'Chandran S';
-  String activeLoginMethod = 'Phone / Fast Login';
-  String activeGender = 'Male';
-  List activeLikedIds = ['streamer_1', 'streamer_2'];
-  List activeFavoriteIds = ['streamer_1'];
+  String activeUserId = '';
+  String activeUserName = 'Guest';
+  String activeLoginMethod = 'Guest';
+  String activeGender = 'Female';
+  String activeCountry = 'India';
+  String activeDob = '10/10/2000';
+  List activeLikedIds = [];
+  List activeFavoriteIds = [];
 
   // Indian state languages + requested global languages
   final List appLanguages = [
@@ -130,6 +128,125 @@ class SettingsHubStore {
 
   void _bump() {
     stateRevision.value = stateRevision.value + 1;
+  }
+
+  bool _isValidSixDigitId(String raw) {
+    final trimmed = raw.trim();
+    return RegExp(r'^[0-9]{6}$').hasMatch(trimmed);
+  }
+
+  String allocateNextSixDigitId() {
+    while (_burnedIds.contains('$_nextSixDigitCounter') ||
+        accountBackupVault.containsKey('$_nextSixDigitCounter')) {
+      _nextSixDigitCounter++;
+    }
+    final allocated = '$_nextSixDigitCounter';
+    _nextSixDigitCounter++;
+    return allocated;
+  }
+
+  int calculateAgeFromDob(String dobString) {
+    final clean = dobString.trim().split(' ').first;
+    DateTime? parsed;
+    final slashParts = clean.split('/');
+    final dashParts = clean.split('-');
+
+    if (slashParts.length == 3) {
+      final d = int.tryParse(slashParts[0]);
+      final m = int.tryParse(slashParts[1]);
+      final y = int.tryParse(slashParts[2]);
+      if (d != null && m != null && y != null && y > 1900) {
+        parsed = DateTime(y, m, d);
+      }
+    } else if (dashParts.length == 3) {
+      final y = int.tryParse(dashParts[0]);
+      final m = int.tryParse(dashParts[1]);
+      final d = int.tryParse(dashParts[2]);
+      if (d != null && m != null && y != null && y > 1900) {
+        parsed = DateTime(y, m, d);
+      }
+    }
+
+    if (parsed == null) return 24;
+    final now = DateTime.now();
+    int age = now.year - parsed.year;
+    if (now.month < parsed.month ||
+        (now.month == parsed.month && now.day < parsed.day)) {
+      age--;
+    }
+    return age < 18 ? 18 : age;
+  }
+
+  int get activeAge => calculateAgeFromDob(activeDob);
+
+  String get activeRole =>
+      activeGender.toLowerCase() == 'female' ? 'Streamer' : 'User';
+
+  String get activeGenderSymbol =>
+      activeGender.toLowerCase() == 'female' ? '♀' : '♂';
+
+  Future<void> _hydrateFromDisk() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedNext = prefs.getInt(_prefsNextIdKey);
+      if (savedNext != null && savedNext >= _startingSixDigitId) {
+        _nextSixDigitCounter = savedNext;
+      }
+
+      final burnedList = prefs.getStringList(_prefsBurnedIdsKey) ?? <String>[];
+      _burnedIds.addAll(burnedList);
+
+      final rawVault = prefs.getString(_prefsVaultKey);
+      if (rawVault != null && rawVault.isNotEmpty) {
+        final decoded = jsonDecode(rawVault);
+        if (decoded is Map) {
+          accountBackupVault.clear();
+          savedAccounts.clear();
+          _loginKeyToSixDigitId.clear();
+
+          decoded.forEach((key, value) {
+            final k = '$key';
+            if (value is Map && !_burnedIds.contains(k)) {
+              final entry = Map<String, dynamic>.from(value);
+              accountBackupVault[k] = entry;
+              savedAccounts.add(entry);
+              final loginKey = '${entry['loginKey'] ?? ''}';
+              if (loginKey.isNotEmpty) {
+                _loginKeyToSixDigitId[loginKey] = k;
+              }
+            }
+          });
+        }
+      }
+      final storedActiveId = prefs.getString(_prefsActiveIdKey) ?? '';
+      if (storedActiveId.isNotEmpty &&
+          accountBackupVault.containsKey(storedActiveId) &&
+          !_burnedIds.contains(storedActiveId)) {
+        final target = accountBackupVault[storedActiveId];
+        activeUserId = '${target['userId'] ?? storedActiveId}';
+        activeUserName = '${target['name'] ?? 'User'}';
+        activeLoginMethod = '${target['method'] ?? 'Account'}';
+        activeGender = '${target['gender'] ?? 'Female'}';
+        activeCountry = '${target['country'] ?? 'India'}';
+        activeDob = '${target['dob'] ?? '10/10/2000'}';
+        activeLikedIds =
+            target['likedIds'] is List ? List.from(target['likedIds']) : [];
+        activeFavoriteIds = target['favoriteIds'] is List
+            ? List.from(target['favoriteIds'])
+            : [];
+      }
+      _bump();
+    } catch (_) {}
+  }
+
+  Future<void> _persistToDisk() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_prefsNextIdKey, _nextSixDigitCounter);
+      await prefs.setStringList(_prefsBurnedIdsKey, _burnedIds.toList());
+      await prefs.setString(_prefsVaultKey, jsonEncode(accountBackupVault));
+      await prefs.setString(_prefsActiveIdKey, activeUserId);
+    } catch (_) {}
   }
 
   String tr(String key) {
@@ -281,12 +398,30 @@ class SettingsHubStore {
     }
   }
 
-  void _saveActiveAccountSnapshot() {
+  void _saveActiveAccountSnapshot({String? loginKey}) {
+    if (!_isValidSixDigitId(activeUserId) || _burnedIds.contains(activeUserId)) {
+      return;
+    }
+
+    final existing = accountBackupVault[activeUserId];
+    final effectiveLoginKey = (loginKey != null && loginKey.trim().isNotEmpty)
+        ? loginKey.trim().toLowerCase()
+        : (existing is Map ? '${existing['loginKey'] ?? ''}' : '');
+
+    if (effectiveLoginKey.isNotEmpty) {
+      _loginKeyToSixDigitId[effectiveLoginKey] = activeUserId;
+    }
+
     final snapshot = {
       'userId': activeUserId,
+      'loginKey': effectiveLoginKey,
       'name': activeUserName,
       'method': activeLoginMethod,
       'gender': activeGender,
+      'role': activeRole,
+      'country': activeCountry,
+      'dob': activeDob,
+      'age': activeAge,
       'likedIds': List.from(activeLikedIds),
       'favoriteIds': List.from(activeFavoriteIds),
     };
@@ -306,56 +441,104 @@ class SettingsHubStore {
     } else {
       savedAccounts.add(snapshot);
     }
+    _persistToDisk();
   }
 
-  void registerOrLoginAccount({
+  String registerOrLoginAccount({
     required String userId,
     required String name,
     required String method,
-    String gender = 'Male',
+    String gender = 'Female',
+    String country = 'India',
+    String dob = '10/10/2000',
   }) {
-    final cleanId = userId.trim().isEmpty ? 'guest_001' : userId.trim();
+    final rawKey = userId.trim().toLowerCase();
     final cleanName = name.trim().isEmpty ? 'User' : name.trim();
 
-    activeUserId = cleanId;
+    String resolvedSixDigitId = '';
+
+    if (_isValidSixDigitId(rawKey) && !_burnedIds.contains(rawKey)) {
+      resolvedSixDigitId = rawKey;
+    } else if (rawKey.isNotEmpty && _loginKeyToSixDigitId.containsKey(rawKey)) {
+      final mapped = _loginKeyToSixDigitId[rawKey]!;
+      if (!_burnedIds.contains(mapped) &&
+          accountBackupVault.containsKey(mapped)) {
+        resolvedSixDigitId = mapped;
+      }
+    }
+
+    if (resolvedSixDigitId.isEmpty) {
+      resolvedSixDigitId = allocateNextSixDigitId();
+    }
+
+    activeUserId = resolvedSixDigitId;
     activeUserName = cleanName;
     activeLoginMethod = method;
     activeGender = gender;
-
-    if (accountBackupVault.containsKey(cleanId)) {
-      final saved = accountBackupVault[cleanId];
+    activeCountry = country;
+    activeDob = dob;
+    if (accountBackupVault.containsKey(resolvedSixDigitId)) {
+      final saved = accountBackupVault[resolvedSixDigitId];
       activeUserName = '${saved['name'] ?? cleanName}';
       activeLoginMethod = '${saved['method'] ?? method}';
       activeGender = '${saved['gender'] ?? gender}';
-      activeLikedIds = saved['likedIds'] is List
-          ? List.from(saved['likedIds'])
-          : [];
-      activeFavoriteIds = saved['favoriteIds'] is List
-          ? List.from(saved['favoriteIds'])
-          : [];
+      activeCountry = '${saved['country'] ?? country}';
+      activeDob = '${saved['dob'] ?? dob}';
+      activeLikedIds =
+          saved['likedIds'] is List ? List.from(saved['likedIds']) : [];
+      activeFavoriteIds =
+          saved['favoriteIds'] is List ? List.from(saved['favoriteIds']) : [];
     } else {
       activeLikedIds = [];
       activeFavoriteIds = [];
     }
 
+    _saveActiveAccountSnapshot(loginKey: rawKey);
+    _bump();
+    return resolvedSixDigitId;
+  }
+
+  void updateActiveProfileDetails({
+    String? name,
+    String? gender,
+    String? country,
+    String? dob,
+  }) {
+    if (activeUserId.isEmpty || !_isValidSixDigitId(activeUserId)) {
+      activeUserId = allocateNextSixDigitId();
+    }
+    if (name != null && name.trim().isNotEmpty) {
+      activeUserName = name.trim();
+    }
+    if (gender != null && gender.trim().isNotEmpty) {
+      activeGender = gender.trim();
+    }
+    if (country != null && country.trim().isNotEmpty) {
+      activeCountry = country.trim();
+    }
+    if (dob != null && dob.trim().isNotEmpty) {
+      activeDob = dob.trim();
+    }
     _saveActiveAccountSnapshot();
     _bump();
   }
 
   void switchToAccountById(String userId) {
     _saveActiveAccountSnapshot();
+    if (_burnedIds.contains(userId)) return;
     if (accountBackupVault.containsKey(userId)) {
       final target = accountBackupVault[userId];
       activeUserId = '${target['userId'] ?? userId}';
       activeUserName = '${target['name'] ?? 'User'}';
       activeLoginMethod = '${target['method'] ?? 'Account'}';
-      activeGender = '${target['gender'] ?? 'Male'}';
-      activeLikedIds = target['likedIds'] is List
-          ? List.from(target['likedIds'])
-          : [];
-      activeFavoriteIds = target['favoriteIds'] is List
-          ? List.from(target['favoriteIds'])
-          : [];
+      activeGender = '${target['gender'] ?? 'Female'}';
+      activeCountry = '${target['country'] ?? 'India'}';
+      activeDob = '${target['dob'] ?? '10/10/2000'}';
+      activeLikedIds =
+          target['likedIds'] is List ? List.from(target['likedIds']) : [];
+      activeFavoriteIds =
+          target['favoriteIds'] is List ? List.from(target['favoriteIds']) : [];
+      _persistToDisk();
       _bump();
     }
   }
@@ -389,31 +572,44 @@ class SettingsHubStore {
 
   void restoreAccountFromVaultById(String userId) {
     final cleanId = userId.trim();
-    if (cleanId.isEmpty) return;
+    if (cleanId.isEmpty || _burnedIds.contains(cleanId)) return;
     if (accountBackupVault.containsKey(cleanId)) {
       switchToAccountById(cleanId);
-    } else {
+    } else if (_isValidSixDigitId(cleanId)) {
       registerOrLoginAccount(
         userId: cleanId,
         name: 'Restored ($cleanId)',
         method: 'Restored ID',
-        gender: 'Male',
+        gender: 'Female',
       );
     }
   }
 
   void deleteCurrentAccountCompletely() {
-    final idToRemove = activeUserId;
-    accountBackupVault.remove(idToRemove);
-    savedAccounts.removeWhere((acc) => '${acc['userId']}' == idToRemove);
+    final idToRemove = activeUserId.trim();
+    if (idToRemove.isNotEmpty) {
+      _burnedIds.add(idToRemove);
+      final removedEntry = accountBackupVault.remove(idToRemove);
+      if (removedEntry is Map) {
+        final lk = '${removedEntry['loginKey'] ?? ''}';
+        if (lk.isNotEmpty) {
+          _loginKeyToSixDigitId.remove(lk);
+        }
+      }
+      _loginKeyToSixDigitId.removeWhere((_, val) => val == idToRemove);
+      savedAccounts.removeWhere((acc) => '${acc['userId']}' == idToRemove);
+    }
 
     activeUserId = '';
     activeUserName = '';
     activeLoginMethod = '';
     activeGender = '';
+    activeCountry = 'India';
+    activeDob = '10/10/2000';
     activeLikedIds = [];
     activeFavoriteIds = [];
     selectedLanguage.value = 'English';
+    _persistToDisk();
     _bump();
   }
 
