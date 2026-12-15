@@ -20,26 +20,21 @@ class SettingsHubStore {
   final SettingsVerificationStore _verificationStore =
       SettingsVerificationStore.instance;
 
-  final ValueNotifier<String> selectedLanguage =
-      ValueNotifier<String>('English');
+  final ValueNotifier selectedLanguage = ValueNotifier('English');
 
-  final ValueNotifier<String> selectedIconStyle =
-      ValueNotifier<String>('Classic Neon');
+  final ValueNotifier selectedIconStyle = ValueNotifier('Classic Neon');
 
-  final ValueNotifier<bool> notificationSoundEnabled =
-      ValueNotifier<bool>(true);
+  final ValueNotifier notificationSoundEnabled = ValueNotifier(true);
 
-  final ValueNotifier<bool> notificationVibrationEnabled =
-      ValueNotifier<bool>(true);
+  final ValueNotifier notificationVibrationEnabled = ValueNotifier(true);
 
-  final ValueNotifier<String> cacheSizeLabel =
-      ValueNotifier<String>('170.75 MB');
+  final ValueNotifier cacheSizeLabel = ValueNotifier('170.75 MB');
 
-  final ValueNotifier<int> stateRevision = ValueNotifier<int>(0);
+  final ValueNotifier stateRevision = ValueNotifier(0);
 
   int _nextSixDigitCounter = _startingSixDigitId;
-  final Set<String> _burnedIds = <String>{};
-  final Map<String, String> _loginKeyToSixDigitId = <String, String>{};
+  final Set _burnedIds = {};
+  final Map _loginKeyToSixDigitId = {};
 
   // Blocked users list: each item is a Map with 'id', 'name', 'reason'
   final List blockedUsers = [
@@ -130,11 +125,11 @@ class SettingsHubStore {
     },
   ];
 
-  List> get pendingFemaleVerifications =>
+  List get pendingFemaleVerifications =>
       _verificationStore.pendingFemaleVerifications;
 
   void _bump() {
-    stateRevision.value = stateRevision.value + 1;
+    stateRevision.value = (stateRevision.value as int) + 1;
   }
 
   bool _isValidSixDigitId(String raw) {
@@ -202,7 +197,7 @@ class SettingsHubStore {
     required String country,
     required String dob,
     required int confidenceScore,
-    required List<String> capturedSteps,
+    required List capturedSteps,
     required String photoTag,
   }) {
     final requestId = _verificationStore.submitFemaleVerification(
@@ -241,6 +236,7 @@ class SettingsHubStore {
     _persistToDisk();
     _bump();
   }
+
   void rejectFemaleVerification(String requestId) {
     final req = _verificationStore.removePendingByRequestId(requestId);
     if (req == null) return;
@@ -248,8 +244,8 @@ class SettingsHubStore {
     final identifier = '${req['identifier'] ?? ''}'.trim().toLowerCase();
     if (identifier.isNotEmpty) {
       _verificationStore.markRejectedKey(identifier);
-      final mappedId = _loginKeyToSixDigitId[identifier];
-      if (mappedId != null && mappedId.isNotEmpty) {
+      final mappedId = '${_loginKeyToSixDigitId[identifier] ?? ''}';
+      if (mappedId.isNotEmpty) {
         _burnedIds.add(mappedId);
         accountBackupVault.remove(mappedId);
         savedAccounts.removeWhere((acc) => '${acc['userId']}' == mappedId);
@@ -260,7 +256,7 @@ class SettingsHubStore {
     _bump();
   }
 
-  Future<void> _hydrateFromDisk() async {
+  Future _hydrateFromDisk() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedNext = prefs.getInt(_prefsNextIdKey);
@@ -268,7 +264,7 @@ class SettingsHubStore {
         _nextSixDigitCounter = savedNext;
       }
 
-      final burnedList = prefs.getStringList(_prefsBurnedIdsKey) ?? <String>[];
+      final burnedList = prefs.getStringList(_prefsBurnedIdsKey) ?? [];
       _burnedIds.addAll(burnedList);
 
       await _verificationStore.loadFromPrefs(prefs);
@@ -284,7 +280,7 @@ class SettingsHubStore {
           decoded.forEach((key, value) {
             final k = '$key';
             if (value is Map && !_burnedIds.contains(k)) {
-              final entry = Map<String, dynamic>.from(value);
+              final entry = Map.from(value);
               accountBackupVault[k] = entry;
               savedAccounts.add(entry);
               final loginKey = '${entry['loginKey'] ?? ''}';
@@ -315,12 +311,18 @@ class SettingsHubStore {
       _bump();
     } catch (_) {}
   }
-
-  Future<void> _persistToDisk() async {
+  Future _persistToDisk() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_prefsNextIdKey, _nextSixDigitCounter);
-      await prefs.setStringList(_prefsBurnedIdsKey, _burnedIds.toList());
+      final burnedToSave = [];
+      for (final item in _burnedIds) {
+        burnedToSave.add('$item');
+      }
+      await prefs.setStringList(
+        _prefsBurnedIdsKey,
+        burnedToSave.cast<String>(),
+      );
       await _verificationStore.saveToPrefs(prefs);
       await prefs.setString(_prefsVaultKey, jsonEncode(accountBackupVault));
       await prefs.setString(_prefsActiveIdKey, activeUserId);
@@ -328,7 +330,7 @@ class SettingsHubStore {
   }
 
   String tr(String key) {
-    final lang = selectedLanguage.value;
+    final lang = '${selectedLanguage.value}';
     final bool isTamil = lang.startsWith('Tamil');
     final bool isHindi = lang.startsWith('Hindi');
 
@@ -431,10 +433,10 @@ class SettingsHubStore {
   }
 
   void triggerAlertFeedback({bool playSound = true, bool vibrate = true}) {
-    if (playSound && notificationSoundEnabled.value) {
+    if (playSound && notificationSoundEnabled.value == true) {
       SystemSound.play(SystemSoundType.click);
     }
-    if (vibrate && notificationVibrationEnabled.value) {
+    if (vibrate && notificationVibrationEnabled.value == true) {
       HapticFeedback.mediumImpact();
     }
   }
@@ -538,7 +540,7 @@ class SettingsHubStore {
     if (_isValidSixDigitId(rawKey) && !_burnedIds.contains(rawKey)) {
       resolvedSixDigitId = rawKey;
     } else if (rawKey.isNotEmpty && _loginKeyToSixDigitId.containsKey(rawKey)) {
-      final mapped = _loginKeyToSixDigitId[rawKey]!;
+      final mapped = '${_loginKeyToSixDigitId[rawKey] ?? ''}';
       if (!_burnedIds.contains(mapped) &&
           accountBackupVault.containsKey(mapped)) {
         resolvedSixDigitId = mapped;
@@ -575,6 +577,7 @@ class SettingsHubStore {
     _bump();
     return resolvedSixDigitId;
   }
+
   void updateActiveProfileDetails({
     String? name,
     String? gender,
