@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'settings_verification_store.dart';
 
 class SettingsHubStore {
   SettingsHubStore._() {
@@ -15,6 +16,9 @@ class SettingsHubStore {
   static const String _prefsNextIdKey = 'fizz_next_6digit_id_v1';
   static const String _prefsActiveIdKey = 'fizz_active_user_id_v1';
   static const int _startingSixDigitId = 800001;
+
+  final SettingsVerificationStore _verificationStore =
+      SettingsVerificationStore.instance;
 
   final ValueNotifier<String> selectedLanguage =
       ValueNotifier<String>('English');
@@ -126,6 +130,9 @@ class SettingsHubStore {
     },
   ];
 
+  List> get pendingFemaleVerifications =>
+      _verificationStore.pendingFemaleVerifications;
+
   void _bump() {
     stateRevision.value = stateRevision.value + 1;
   }
@@ -185,6 +192,74 @@ class SettingsHubStore {
   String get activeGenderSymbol =>
       activeGender.toLowerCase() == 'female' ? '♀' : '♂';
 
+  bool isVerificationRejected(String identifierOrId) {
+    return _verificationStore.isVerificationRejected(identifierOrId, _burnedIds);
+  }
+
+  String submitFemaleVerificationForAdminReview({
+    required String identifier,
+    required String userName,
+    required String country,
+    required String dob,
+    required int confidenceScore,
+    required List<String> capturedSteps,
+    required String photoTag,
+  }) {
+    final requestId = _verificationStore.submitFemaleVerification(
+      identifier: identifier,
+      userName: userName,
+      country: country,
+      dob: dob,
+      confidenceScore: confidenceScore,
+      capturedSteps: capturedSteps,
+      photoTag: photoTag,
+    );
+    _persistToDisk();
+    _bump();
+    return requestId;
+  }
+
+  void approveFemaleVerification(String requestId) {
+    final req = _verificationStore.removePendingByRequestId(requestId);
+    if (req == null) return;
+
+    final identifier = '${req['identifier'] ?? ''}';
+    final userName = '${req['userName'] ?? 'Verified Streamer'}';
+    final country = '${req['country'] ?? 'India'}';
+    final dob = '${req['dob'] ?? '10/10/2000'}';
+
+    _verificationStore.clearRejectedKey(identifier);
+    registerOrLoginAccount(
+      userId: identifier,
+      name: userName,
+      method: 'Admin Approved Female',
+      gender: 'Female',
+      country: country,
+      dob: dob,
+    );
+
+    _persistToDisk();
+    _bump();
+  }
+  void rejectFemaleVerification(String requestId) {
+    final req = _verificationStore.removePendingByRequestId(requestId);
+    if (req == null) return;
+
+    final identifier = '${req['identifier'] ?? ''}'.trim().toLowerCase();
+    if (identifier.isNotEmpty) {
+      _verificationStore.markRejectedKey(identifier);
+      final mappedId = _loginKeyToSixDigitId[identifier];
+      if (mappedId != null && mappedId.isNotEmpty) {
+        _burnedIds.add(mappedId);
+        accountBackupVault.remove(mappedId);
+        savedAccounts.removeWhere((acc) => '${acc['userId']}' == mappedId);
+      }
+    }
+
+    _persistToDisk();
+    _bump();
+  }
+
   Future<void> _hydrateFromDisk() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -195,6 +270,8 @@ class SettingsHubStore {
 
       final burnedList = prefs.getStringList(_prefsBurnedIdsKey) ?? <String>[];
       _burnedIds.addAll(burnedList);
+
+      await _verificationStore.loadFromPrefs(prefs);
 
       final rawVault = prefs.getString(_prefsVaultKey);
       if (rawVault != null && rawVault.isNotEmpty) {
@@ -244,6 +321,7 @@ class SettingsHubStore {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_prefsNextIdKey, _nextSixDigitCounter);
       await prefs.setStringList(_prefsBurnedIdsKey, _burnedIds.toList());
+      await _verificationStore.saveToPrefs(prefs);
       await prefs.setString(_prefsVaultKey, jsonEncode(accountBackupVault));
       await prefs.setString(_prefsActiveIdKey, activeUserId);
     } catch (_) {}
@@ -497,7 +575,6 @@ class SettingsHubStore {
     _bump();
     return resolvedSixDigitId;
   }
-
   void updateActiveProfileDetails({
     String? name,
     String? gender,
