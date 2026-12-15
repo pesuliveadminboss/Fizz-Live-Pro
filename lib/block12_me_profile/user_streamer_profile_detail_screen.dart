@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'me_profile_state_store.dart';
+import 'settings_hub_store.dart';
 
 class UserStreamerProfileDetailScreen extends StatefulWidget {
   const UserStreamerProfileDetailScreen({super.key});
@@ -12,6 +13,7 @@ class UserStreamerProfileDetailScreen extends StatefulWidget {
 class _UserStreamerProfileDetailScreenState
     extends State<UserStreamerProfileDetailScreen> {
   final MeProfileStateStore _store = MeProfileStateStore.instance;
+  final SettingsHubStore _hub = SettingsHubStore.instance;
   late final TextEditingController _nameController;
   late final TextEditingController _regionController;
   bool _isStreamerMode = false;
@@ -19,8 +21,15 @@ class _UserStreamerProfileDetailScreenState
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: _store.userName);
-    _regionController = TextEditingController(text: _store.regionText);
+    final initialName = _hub.activeUserName.trim().isNotEmpty
+        ? _hub.activeUserName
+        : _store.userName;
+    final initialRegion = _hub.activeCountry.trim().isNotEmpty
+        ? _hub.activeCountry
+        : _store.regionText;
+    _isStreamerMode = _hub.activeGender.toLowerCase() == 'female';
+    _nameController = TextEditingController(text: initialName);
+    _regionController = TextEditingController(text: initialRegion);
   }
 
   @override
@@ -31,9 +40,26 @@ class _UserStreamerProfileDetailScreenState
   }
 
   void _saveProfile() {
+    final cleanName = _nameController.text.trim().isEmpty
+        ? (_hub.activeUserName.trim().isNotEmpty
+            ? _hub.activeUserName
+            : _store.userName)
+        : _nameController.text.trim();
+    final cleanCountry = _regionController.text.trim().isEmpty
+        ? (_hub.activeCountry.trim().isNotEmpty
+            ? _hub.activeCountry
+            : _store.regionText)
+        : _regionController.text.trim();
+    final updatedGender = _isStreamerMode ? 'Female' : 'Male';
+
     _store.updateProfileInfo(
-      name: _nameController.text,
-      region: _regionController.text,
+      name: cleanName,
+      region: cleanCountry,
+    );
+    _hub.updateActiveProfileDetails(
+      name: cleanName,
+      gender: updatedGender,
+      country: cleanCountry,
     );
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
@@ -43,6 +69,15 @@ class _UserStreamerProfileDetailScreenState
 
   @override
   Widget build(BuildContext context) {
+    final activeId = _hub.activeUserId.trim().isNotEmpty
+        ? _hub.activeUserId
+        : _store.userId;
+    final genderSymbol = _hub.activeGenderSymbol;
+    final ageValue = _hub.activeAge;
+    final countryValue = _hub.activeCountry.trim().isNotEmpty
+        ? _hub.activeCountry
+        : _store.regionText;
+
     return Scaffold(
       backgroundColor: const Color(0xFF121026),
       appBar: AppBar(
@@ -86,12 +121,14 @@ class _UserStreamerProfileDetailScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _isStreamerMode ? 'Streamer ID: ${_store.userId}' : 'User ID: ${_store.userId}',
+                  _isStreamerMode
+                      ? 'Streamer ID: $activeId'
+                      : 'User ID: $activeId',
                   style: const TextStyle(color: Colors.amber, fontSize: 13),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Level: Lv.${_store.level} • Frame: ${_store.selectedFrameName}',
+                  '$genderSymbol $ageValue yrs • $countryValue • Level: Lv.${_store.level} • Frame: ${_store.selectedFrameName}',
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
                 ),
               ],
