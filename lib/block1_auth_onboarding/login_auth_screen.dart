@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'profile_setup_screen.dart';
+import '../block12_me_profile/admin_access_guard.dart';
 
 class GlobalAuthRegistry {
   static final Set<String> registeredIdentifiers = {};
@@ -42,20 +43,35 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
       return;
     }
 
+    final bool isAdminMatched =
+        AdminAccessGuard.instance.evaluateLoginEmail(identifier);
+
     final prefs = await SharedPreferences.getInstance();
     bool isProfileCompleted = prefs.getBool('is_profile_completed') ?? false;
     bool isAlreadyRegistered = GlobalAuthRegistry.registeredIdentifiers.contains(identifier);
 
     // If already registered and profile is completed, skip profile setup for returning users
     if ((isAlreadyRegistered || isProfileCompleted) && type != 'fast') {
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/main_shell');
+      if (isAdminMatched) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final navContext = navigatorKeyContext();
+          if (navContext != null) {
+            Navigator.push(
+              navContext,
+              MaterialPageRoute(builder: (_) => const AdminControlPanelScreen()),
+            );
+          }
+        });
+      }
     } else {
       // Mark profile as completed after setup
       await prefs.setBool('is_profile_completed', true);
       GlobalAuthRegistry.registeredIdentifiers.add(identifier);
 
       if (!mounted) return;
-      Navigator.push(
+      await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => ProfileSetupScreen(
@@ -64,7 +80,17 @@ class _LoginAuthScreenState extends State<LoginAuthScreen> {
           ),
         ),
       );
+      if (isAdminMatched && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const AdminControlPanelScreen()),
+        );
+      }
     }
+  }
+
+  BuildContext? navigatorKeyContext() {
+    return mounted ? context : null;
   }
 
   void _showGooglePicker() {
