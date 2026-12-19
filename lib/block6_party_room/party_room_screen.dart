@@ -5,6 +5,7 @@ import '../block3_hot_tab/streamer_profile_model.dart';
 import '../block5_live_streaming/streamer_follow_manager.dart';
 import '../block5_live_streaming/live_streamer_overlay_manager.dart';
 import '../block7_zego_integration/zego_party_room_service.dart';
+import '../block12_me_profile/daily_reward_store.dart';
 import 'room_viewers_screen.dart';
 import 'gift_bottom_sheet.dart';
 import 'party_room_overlay_manager.dart';
@@ -36,7 +37,7 @@ class _PartyRoomScreenState extends State<PartyRoomScreen> {
   final PageController _pageController = PageController();
 
   // ரேண்டமாக ரூம்களை மாற்றுவதற்காக சில சாம்பிள் ஹோஸ்ட் மற்றும் தீம் டேட்டா
-  final List<Map<String, String>> _randomRoomsPool = [
+  final List> _randomRoomsPool = [
     {"host": "Alsha Live", "theme": "Candy Fiesta", "id": "room_101"},
     {"host": "Priya Sharma", "theme": "Midnight Neon", "id": "room_102"},
     {"host": "Kavitha Raj", "theme": "Royal Palace", "id": "room_103"},
@@ -52,7 +53,8 @@ class _PartyRoomScreenState extends State<PartyRoomScreen> {
   @override
   void initState() {
     super.initState();
-    final initialRoom = widget.room is PartyRoomModel ? (widget.room as PartyRoomModel) : null;
+    final initialRoom =
+        widget.room is PartyRoomModel ? (widget.room as PartyRoomModel) : null;
     currentHost = initialRoom?.hostName ?? widget.roomTitle;
     currentTheme = initialRoom?.theme ?? widget.selectedTheme;
     currentRoomId = initialRoom?.roomID ?? 'room_101';
@@ -67,8 +69,8 @@ class _PartyRoomScreenState extends State<PartyRoomScreen> {
   // ஸ்க்ரோல் செய்யும்போது அடுத்த ரூம்காக ரேண்டமாக ஒரு ரூமைத் தேர்ந்தெடுக்கும் முறை
   void _loadRandomRoom(int index) {
     final random = Random();
-    // தற்போதைய ஹோஸ்ட் அல்லாத வேறு ஒருவரை ரேண்டமாகத் தேர்ந்தெடுக்கிறோம்
-    List<Map<String, String>> availableRooms = _randomRoomsPool.where((r) => r['host'] != currentHost).toList();
+    List> availableRooms =
+        _randomRoomsPool.where((r) => r['host'] != currentHost).toList();
     if (availableRooms.isEmpty) availableRooms = _randomRoomsPool;
 
     final selected = availableRooms[random.nextInt(availableRooms.length)];
@@ -118,13 +120,15 @@ class SinglePartyRoomInstance extends StatefulWidget {
   });
 
   @override
-  State<SinglePartyRoomInstance> createState() => _SinglePartyRoomInstanceState();
+  State<SinglePartyRoomInstance> createState() =>
+      _SinglePartyRoomInstanceState();
 }
 
-class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with TickerProviderStateMixin {
+class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
+    with TickerProviderStateMixin {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _chatScrollController = ScrollController();
-  
+
   final PartyRoomAudioManager _audioManager = PartyRoomAudioManager();
   final PartyRoomMembersHelper _membersHelper = PartyRoomMembersHelper();
 
@@ -132,13 +136,16 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
   String? activeGiftEffect;
   late AnimationController _animController;
 
-  final List<Map<String, String>> chatMessages = [
-    {"user": "System", "text": "Welcome to Party Room! Keep it clean and respectful. 🎙️"},
+  final List> chatMessages = [
+    {
+      "user": "System",
+      "text": "Welcome to Party Room! Keep it clean and respectful. 🎙️"
+    },
     {"user": "Raj Shukla", "text": "Nice to meet you! Grab the mic."},
     {"user": "System", "text": "Karthik Kumar joined the Party Ship 🚀"},
   ];
 
-  final List<Map<String, String>> roomViewers = [
+  final List> roomViewers = [
     {"name": "Raj Shukla", "status": "Active Listener"},
     {"name": "Karthik Kumar", "status": "Active Listener"},
     {"name": "Priya Ramesh", "status": "Active Listener"},
@@ -196,7 +203,6 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
       intro: 'Welcome to my party room! Enjoy the music & vibes 🎉',
       language: 'Tamil / English',
     );
-
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -206,7 +212,8 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
     setState(() {});
   }
 
-  void _showSeatProfile(BuildContext context, int seatIndex, String seatName, String role) {
+  void _showSeatProfile(
+      BuildContext context, int seatIndex, String seatName, String role) {
     _membersHelper.showSeatManagementDialog(context, seatIndex, () {
       setState(() {});
     });
@@ -237,13 +244,20 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
   }
 
   void _triggerGiftEffect(String giftName, int quantity) {
+    final recipientKey = '${widget.roomId}_${widget.hostName}'.toLowerCase();
+    DailyRewardStore.instance.recordWishGiftSent(
+      recipientId: recipientKey,
+      inLiveRoom: true,
+    );
+
     if (mounted) {
       setState(() {
         activeGiftEffect = '$giftName x$quantity';
       });
       _animController.forward(from: 0.0);
 
-      PartyGiftAnimationHelper.showPartyGiftAnimation(context, giftName, 'Chandran S');
+      PartyGiftAnimationHelper.showPartyGiftAnimation(
+          context, giftName, 'Chandran S');
 
       Future.delayed(const Duration(milliseconds: 2500), () {
         if (mounted) {
@@ -273,7 +287,8 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
 
   @override
   Widget build(BuildContext context) {
-    final followNotifier = StreamerFollowManager().getFollowNotifier(widget.hostName);
+    final followNotifier =
+        StreamerFollowManager().getFollowNotifier(widget.hostName);
 
     return Scaffold(
       body: Stack(
@@ -283,7 +298,11 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF1A0B2E), Color(0xFF0F051D), Color(0xFF05020A)],
+                colors: [
+                  Color(0xFF1A0B2E),
+                  Color(0xFF0F051D),
+                  Color(0xFF05020A)
+                ],
               ),
             ),
             child: SafeArea(
@@ -291,7 +310,8 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                 children: [
                   // Top Header
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Row(
                       children: [
                         Expanded(
@@ -299,25 +319,34 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                             onTap: () => _openFullHostProfile(context),
                             borderRadius: BorderRadius.circular(20),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 4, horizontal: 2),
                               child: Row(
                                 children: [
                                   CircleAvatar(
                                     radius: 18,
-                                    backgroundColor: Colors.pinkAccent.withOpacity(0.3),
-                                    child: const Icon(Icons.person, color: Colors.white, size: 20),
+                                    backgroundColor:
+                                        Colors.pinkAccent.withOpacity(0.3),
+                                    child: const Icon(Icons.person,
+                                        color: Colors.white, size: 20),
                                   ),
                                   const SizedBox(width: 8),
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         widget.hostName,
-                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14),
                                       ),
                                       Text(
                                         '${roomViewers.length} Online • Zego Live',
-                                        style: const TextStyle(color: Colors.white60, fontSize: 10),
+                                        style: const TextStyle(
+                                            color: Colors.white60,
+                                            fontSize: 10),
                                       ),
                                     ],
                                   ),
@@ -330,16 +359,23 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                           valueListenable: followNotifier,
                           builder: (context, isFollowing, child) {
                             return GestureDetector(
-                              onTap: () => StreamerFollowManager().toggleFollow(widget.hostName),
+                              onTap: () => StreamerFollowManager()
+                                  .toggleFollow(widget.hostName),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: isFollowing ? Colors.grey.shade800 : Colors.pinkAccent,
+                                  color: isFollowing
+                                      ? Colors.grey.shade800
+                                      : Colors.pinkAccent,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Text(
                                   isFollowing ? 'Following' : 'Follow',
-                                  style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             );
@@ -347,18 +383,26 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                         ),
                         const SizedBox(width: 8),
                         InkWell(
-                          onTap: () => PartyRoomMembersHelper.showMembersListDialog(context, roomViewers.length),
+                          onTap: () =>
+                              PartyRoomMembersHelper.showMembersListDialog(
+                                  context, roomViewers.length),
                           child: Row(
                             children: [
-                              const Icon(Icons.remove_red_eye, color: Colors.cyanAccent, size: 14),
+                              const Icon(Icons.remove_red_eye,
+                                  color: Colors.cyanAccent, size: 14),
                               const SizedBox(width: 3),
-                              Text('${roomViewers.length}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                              Text('${roomViewers.length}',
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
                         IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white70, size: 20),
+                          icon: const Icon(Icons.close,
+                              color: Colors.white70, size: 20),
                           onPressed: () {
                             Navigator.pop(context);
                             PartyRoomOverlayManager.showFloatingMiniPlayer(
@@ -377,7 +421,8 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                     child: GridView.builder(
                       padding: const EdgeInsets.all(12),
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 5,
                         mainAxisSpacing: 10,
                         crossAxisSpacing: 8,
@@ -387,11 +432,16 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                       itemBuilder: (context, index) {
                         final occupant = _membersHelper.getOccupant(index);
                         final bool isOccupied = occupant != null || index == 0;
-                        final String seatUserName = occupant ?? (index == 0 ? widget.hostName : 'Empty Seat');
+                        final String seatUserName = occupant ??
+                            (index == 0 ? widget.hostName : 'Empty Seat');
                         final bool seatMuted = _audioManager.isMuted(index);
 
                         return GestureDetector(
-                          onTap: () => _showSeatProfile(context, index, seatUserName, index == 0 ? 'Room Host' : 'Party Participant'),
+                          onTap: () => _showSeatProfile(
+                              context,
+                              index,
+                              seatUserName,
+                              index == 0 ? 'Room Host' : 'Party Participant'),
                           child: _audioManager.buildSpeakingIndicator(
                             index,
                             Column(
@@ -401,11 +451,17 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                                   children: [
                                     CircleAvatar(
                                       radius: 20,
-                                      backgroundColor: isOccupied ? Colors.purple.withOpacity(0.4) : Colors.white.withOpacity(0.05),
+                                      backgroundColor: isOccupied
+                                          ? Colors.purple.withOpacity(0.4)
+                                          : Colors.white.withOpacity(0.05),
                                       child: Icon(
-                                        isOccupied ? Icons.person : Icons.event_seat, 
-                                        size: 16, 
-                                        color: isOccupied ? Colors.white : Colors.white24,
+                                        isOccupied
+                                            ? Icons.person
+                                            : Icons.event_seat,
+                                        size: 16,
+                                        color: isOccupied
+                                            ? Colors.white
+                                            : Colors.white24,
                                       ),
                                     ),
                                     if (isOccupied)
@@ -413,9 +469,13 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                                         right: 0,
                                         bottom: 0,
                                         child: Icon(
-                                          seatMuted ? Icons.mic_off : Icons.mic,
+                                          seatMuted
+                                              ? Icons.mic_off
+                                              : Icons.mic,
                                           size: 12,
-                                          color: seatMuted ? Colors.redAccent : Colors.greenAccent,
+                                          color: seatMuted
+                                              ? Colors.redAccent
+                                              : Colors.greenAccent,
                                         ),
                                       ),
                                   ],
@@ -424,7 +484,9 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                                 Text(
                                   seatUserName,
                                   style: TextStyle(
-                                    color: isOccupied ? Colors.white70 : Colors.white30,
+                                    color: isOccupied
+                                        ? Colors.white70
+                                        : Colors.white30,
                                     fontSize: 9,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -436,7 +498,6 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                       },
                     ),
                   ),
-
                   // Center Theme Graphic / Animation View
                   Expanded(
                     flex: 2,
@@ -452,12 +513,16 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                           const SizedBox(height: 6),
                           Text(
                             'Active Theme: ${widget.selectedTheme}',
-                            style: const TextStyle(color: Colors.amberAccent, fontSize: 13, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                                color: Colors.amberAccent,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 4),
                           const Text(
                             '👆 Swipe up/down for random rooms',
-                            style: TextStyle(color: Colors.white38, fontSize: 10),
+                            style:
+                                TextStyle(color: Colors.white38, fontSize: 10),
                           ),
                         ],
                       ),
@@ -486,9 +551,13 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                             text: TextSpan(
                               children: [
                                 TextSpan(
-                                  text: isSystem ? "📢 " : "${currentMsg['user']}: ",
+                                  text: isSystem
+                                      ? "📢 "
+                                      : "${currentMsg['user']}: ",
                                   style: TextStyle(
-                                    color: isSystem ? Colors.cyanAccent : Colors.pinkAccent,
+                                    color: isSystem
+                                        ? Colors.cyanAccent
+                                        : Colors.pinkAccent,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 11,
                                   ),
@@ -496,7 +565,9 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                                 TextSpan(
                                   text: "${currentMsg['text']}",
                                   style: TextStyle(
-                                    color: isSystem ? Colors.amberAccent : Colors.white,
+                                    color: isSystem
+                                        ? Colors.amberAccent
+                                        : Colors.white,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -516,14 +587,17 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                         Expanded(
                           child: TextField(
                             controller: _messageController,
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 13),
                             onSubmitted: (_) => _sendMessage(),
                             decoration: InputDecoration(
                               hintText: 'Say something to party...',
-                              hintStyle: const TextStyle(color: Colors.white54, fontSize: 13),
+                              hintStyle: const TextStyle(
+                                  color: Colors.white54, fontSize: 13),
                               filled: true,
                               fillColor: Colors.white.withOpacity(0.1),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(20),
                                 borderSide: BorderSide.none,
@@ -533,11 +607,13 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                         ),
                         const SizedBox(width: 4),
                         IconButton(
-                          icon: const Icon(Icons.send, color: Colors.cyanAccent, size: 18),
+                          icon: const Icon(Icons.send,
+                              color: Colors.cyanAccent, size: 18),
                           onPressed: _sendMessage,
                         ),
                         IconButton(
-                          icon: const Icon(Icons.card_giftcard, color: Colors.pinkAccent),
+                          icon: const Icon(Icons.card_giftcard,
+                              color: Colors.pinkAccent),
                           onPressed: () => _showGiftBottomSheet(context),
                         ),
                         IconButton(
@@ -554,11 +630,11 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
               ),
             ),
           ),
-          
           if (activeGiftEffect != null)
             Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.9),
                   borderRadius: BorderRadius.circular(30),
@@ -566,7 +642,10 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance> with 
                 ),
                 child: Text(
                   activeGiftEffect!,
-                  style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold),
                 ),
               ),
             ),
