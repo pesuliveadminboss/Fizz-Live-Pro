@@ -27,7 +27,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
   late AnimationController _animController;
   late Animation<double> _animProgress;
 
-  final Map<int, List<String>> _roomViewersMap = {
+  final _roomViewersMap = {
     0: ['Guest_Llw6JP', 'PariUser_99'],
     1: ['User_TamilNadu', 'Rahul_Live', 'Anitha_2026'],
     2: ['Kavi_Speaker', 'Deepak_Raj'],
@@ -35,7 +35,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
 
   final TextEditingController _chatController = TextEditingController();
 
-  final List> _liveChats = [
+  final _liveChats = [
     {
       'user': 'System',
       'message': 'pornographic, vulgar, violent and under age is forbidden to appear in the live. You\'ll be punished seriously once you violate the rules!',
@@ -136,7 +136,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
             },
             itemBuilder: (context, index) {
               final streamerItem = LiveStreamer.dummyStreamers[index];
-              final roomViewers = _roomViewersMap[index] ?? [];
+              final rawViewers = _roomViewersMap[index];
+              final roomViewers = rawViewers is List ? rawViewers : [];
               final followNotifier = StreamerFollowManager().getFollowNotifier(streamerItem.name);
 
               return Stack(
@@ -172,7 +173,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                         );
                       },
                       viewerCount: roomViewers.length,
-                      viewersList: roomViewers,
+                      viewersList: roomViewers.map((v) => '$v').toList(),
                     ),
                   ),
 
@@ -211,7 +212,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                                       ),
                                     ),
                                     TextSpan(
-                                      text: chat['message'] ?? '',
+                                      text: '${chat['message'] ?? ''}',
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: isWarning ? 8 : 11,
