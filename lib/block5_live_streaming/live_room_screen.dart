@@ -7,6 +7,7 @@ import 'live_ads_integration_helper.dart';
 import 'streamer_follow_manager.dart';
 import 'live_streamer_overlay_manager.dart';
 import '../block6_party_room/party_room_overlay_manager.dart';
+import '../block12_me_profile/daily_reward_store.dart';
 import 'gift_bottom_sheet.dart';
 import '../block7_zego_integration/zego_video_call_service.dart';
 
@@ -34,7 +35,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
 
   final TextEditingController _chatController = TextEditingController();
 
-  final List<Map<String, String>> _liveChats = [
+  final List> _liveChats = [
     {
       'user': 'System',
       'message': 'pornographic, vulgar, violent and under age is forbidden to appear in the live. You\'ll be punished seriously once you violate the rules!',
@@ -49,6 +50,11 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
     super.initState();
     LiveStreamerOverlayManager.hideOverlay();
     PartyRoomOverlayManager.hideOverlay();
+
+    final initialIdx = LiveStreamer.dummyStreamers.indexWhere((s) => s.id == widget.streamer.id);
+    if (initialIdx >= 0) {
+      _currentIndex = initialIdx;
+    }
 
     _animController = AnimationController(
       duration: const Duration(milliseconds: 1500),
@@ -66,7 +72,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
     });
   }
 
-  void _triggerGiftEffect(String giftName, int quantity) {
+  void _triggerGiftEffect(LiveStreamer targetStreamer, String giftName, int quantity) {
+    final recipientKey = '${targetStreamer.id}_${targetStreamer.name}'.toLowerCase();
+    DailyRewardStore.instance.recordWishGiftSent(
+      recipientId: recipientKey,
+      inLiveRoom: true,
+    );
+
     setState(() {
       activeGiftEffect = '$giftName x$quantity';
     });
@@ -81,7 +93,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
     });
   }
 
-  void _showGiftBottomSheet(BuildContext context) {
+  void _showGiftBottomSheet(BuildContext context, LiveStreamer targetStreamer) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -89,7 +101,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
       builder: (context) {
         return GiftBottomSheet(
           onSendGift: (giftName, quantity) {
-            _triggerGiftEffect(giftName, quantity);
+            _triggerGiftEffect(targetStreamer, giftName, quantity);
           },
         );
       },
@@ -220,14 +232,22 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                     bottom: 16,
                     left: 16,
                     child: LiveRoomBottomToolbar(
-                      onOpenTools: () {},
+                      onOpenTools: () {
+                        LiveToolsAndGiftsHelper.showToolsMenu(context, () {
+                          Navigator.pop(context);
+                          LiveStreamerOverlayManager.showFloatingMiniPlayer(
+                            context: context,
+                            streamer: streamerItem,
+                          );
+                        });
+                      },
                       onVideoCall: () {
                         ZegoVideoCallService.startRealTimeVideoCall(
                           context,
                           receiverName: streamerItem.name,
                         );
                       },
-                      onGiftTap: () => _showGiftBottomSheet(context),
+                      onGiftTap: () => _showGiftBottomSheet(context, streamerItem),
                       onLikeTap: () {},
                       onSendMessage: _handleNewMessage,
                     ),
@@ -270,7 +290,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                           ),
                           const SizedBox(width: 8),
                           GestureDetector(
-                            onTap: () => _showGiftBottomSheet(context),
+                            onTap: () => _showGiftBottomSheet(context, streamerItem),
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
