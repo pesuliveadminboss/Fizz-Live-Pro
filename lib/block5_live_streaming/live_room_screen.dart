@@ -19,7 +19,8 @@ class LiveRoomScreen extends StatefulWidget {
   State<LiveRoomScreen> createState() => _LiveRoomScreenState();
 }
 
-class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStateMixin {
+class _LiveRoomScreenState extends State<LiveRoomScreen>
+    with TickerProviderStateMixin {
   int _currentIndex = 0;
   bool _isKeyboardOpen = false;
   String? activeGiftEffect;
@@ -38,7 +39,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
   final _liveChats = [
     {
       'user': 'System',
-      'message': 'pornographic, vulgar, violent and under age is forbidden to appear in the live. You\'ll be punished seriously once you violate the rules!',
+      'message':
+          'pornographic, vulgar, violent and under age is forbidden to appear in the live. You\'ll be punished seriously once you violate the rules!',
       'type': 'warning'
     },
     {'user': 'PARIHUB', 'message': '❤️ Stay and chat with me!'},
@@ -51,7 +53,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
     LiveStreamerOverlayManager.hideOverlay();
     PartyRoomOverlayManager.hideOverlay();
 
-    final initialIdx = LiveStreamer.dummyStreamers.indexWhere((s) => s.id == widget.streamer.id);
+    final initialIdx =
+        LiveStreamer.dummyStreamers.indexWhere((s) => s.id == widget.streamer.id);
     if (initialIdx >= 0) {
       _currentIndex = initialIdx;
     }
@@ -60,7 +63,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
-    _animProgress = CurvedAnimation(parent: _animController, curve: Curves.easeInOut);
+    _animProgress =
+        CurvedAnimation(parent: _animController, curve: Curves.easeInOut);
   }
 
   void _handleNewMessage(String msg) {
@@ -72,8 +76,10 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
     });
   }
 
-  void _triggerGiftEffect(LiveStreamer targetStreamer, String giftName, int quantity) {
-    final recipientKey = '${targetStreamer.id}_${targetStreamer.name}'.toLowerCase();
+  void _triggerGiftEffect(
+      LiveStreamer targetStreamer, String giftName, int quantity) {
+    final recipientKey =
+        '${targetStreamer.id}_${targetStreamer.name}'.toLowerCase();
     DailyRewardStore.instance.recordWishGiftSent(
       recipientId: recipientKey,
       inLiveRoom: true,
@@ -93,7 +99,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
     });
   }
 
-  void _showGiftBottomSheet(BuildContext context, LiveStreamer targetStreamer) {
+  void _showGiftBottomSheet(
+      BuildContext context, LiveStreamer targetStreamer) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -137,12 +144,14 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
             itemBuilder: (context, index) {
               final streamerItem = LiveStreamer.dummyStreamers[index];
               final rawViewers = _roomViewersMap[index];
-              final List roomViewers = rawViewers is List ? rawViewers : [];
-              final List viewerNames = [];
-              for (var i = 0; i < roomViewers.length; i++) {
-                viewerNames.add('${roomViewers[i]}');
+              final roomViewers = [];
+              if (rawViewers is List) {
+                for (var i = 0; i < rawViewers.length; i++) {
+                  roomViewers.add('${rawViewers[i]}');
+                }
               }
-              final followNotifier = StreamerFollowManager().getFollowNotifier(streamerItem.name);
+              final followNotifier =
+                  StreamerFollowManager().getFollowNotifier(streamerItem.name);
 
               return Stack(
                 children: [
@@ -153,9 +162,12 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.person, size: 150, color: Colors.white10),
+                            const Icon(Icons.person,
+                                size: 150, color: Colors.white10),
                             const SizedBox(height: 10),
-                            Text('Live: ${streamerItem.name}', style: const TextStyle(color: Colors.white38, fontSize: 14)),
+                            Text('Live: ${streamerItem.name}',
+                                style: const TextStyle(
+                                    color: Colors.white38, fontSize: 14)),
                           ],
                         ),
                       ),
@@ -177,7 +189,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                         );
                       },
                       viewerCount: roomViewers.length,
-                      viewersList: viewerNames.cast<String>(),
+                      viewersList: roomViewers.cast<String>(),
                     ),
                   ),
 
@@ -198,19 +210,29 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2.0),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 5),
                               decoration: BoxDecoration(
-                                color: isWarning ? Colors.amber.withOpacity(0.2) : Colors.black26,
+                                color: isWarning
+                                    ? Colors.amber.withOpacity(0.2)
+                                    : Colors.black26,
                                 borderRadius: BorderRadius.circular(10),
-                                border: isWarning ? Border.all(color: Colors.amber.withOpacity(0.5)) : null,
+                                border: isWarning
+                                    ? Border.all(
+                                        color: Colors.amber.withOpacity(0.5))
+                                    : null,
                               ),
                               child: RichText(
                                 text: TextSpan(
                                   children: [
                                     TextSpan(
-                                      text: isWarning ? 'Room: ' : '${chat['user']}: ',
+                                      text: isWarning
+                                          ? 'Room: '
+                                          : '${chat['user']}: ',
                                       style: TextStyle(
-                                        color: isWarning ? Colors.amberAccent : Colors.amber,
+                                        color: isWarning
+                                            ? Colors.amberAccent
+                                            : Colors.amber,
                                         fontSize: isWarning ? 8 : 11,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -252,7 +274,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                           receiverName: streamerItem.name,
                         );
                       },
-                      onGiftTap: () => _showGiftBottomSheet(context, streamerItem),
+                      onGiftTap: () =>
+                          _showGiftBottomSheet(context, streamerItem),
                       onLikeTap: () {},
                       onSendMessage: _handleNewMessage,
                     ),
@@ -269,11 +292,15 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                         children: [
                           GestureDetector(
                             onTap: () {
-                              StreamerFollowManager().toggleFollow(streamerItem.name);
-                              final status = StreamerFollowManager().isFollowing(streamerItem.name);
+                              StreamerFollowManager()
+                                  .toggleFollow(streamerItem.name);
+                              final status = StreamerFollowManager()
+                                  .isFollowing(streamerItem.name);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(status ? 'Successfully Followed Streamer ❤️' : 'Unfollowed Streamer'),
+                                  content: Text(status
+                                      ? 'Successfully Followed Streamer ❤️'
+                                      : 'Unfollowed Streamer'),
                                   duration: const Duration(milliseconds: 500),
                                 ),
                               );
@@ -285,7 +312,9 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                                   radius: 18,
                                   backgroundColor: Colors.pinkAccent,
                                   child: Icon(
-                                    isFollowing ? Icons.favorite : Icons.favorite_border,
+                                    isFollowing
+                                        ? Icons.favorite
+                                        : Icons.favorite_border,
                                     color: Colors.white,
                                     size: 18,
                                   ),
@@ -295,14 +324,19 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                           ),
                           const SizedBox(width: 8),
                           GestureDetector(
-                            onTap: () => _showGiftBottomSheet(context, streamerItem),
+                            onTap: () =>
+                                _showGiftBottomSheet(context, streamerItem),
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(colors: [Colors.pinkAccent, Colors.purpleAccent]),
+                                gradient: const LinearGradient(colors: [
+                                  Colors.pinkAccent,
+                                  Colors.purpleAccent
+                                ]),
                                 borderRadius: BorderRadius.circular(18),
                               ),
-                              child: const Icon(Icons.card_giftcard, color: Colors.white, size: 18),
+                              child: const Icon(Icons.card_giftcard,
+                                  color: Colors.white, size: 18),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -314,12 +348,14 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                               );
                             },
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
                               decoration: BoxDecoration(
                                 color: Colors.redAccent,
                                 borderRadius: BorderRadius.circular(18),
                               ),
-                              child: const Icon(Icons.videocam, color: Colors.white, size: 18),
+                              child: const Icon(Icons.videocam,
+                                  color: Colors.white, size: 18),
                             ),
                           ),
                         ],
@@ -346,13 +382,20 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                 final String nameLower = activeGiftEffect!.toLowerCase();
                 IconData giftIcon = Icons.card_giftcard;
 
-                if (nameLower.contains('rocket') || nameLower.contains('starship') || nameLower.contains('jet')) {
+                if (nameLower.contains('rocket') ||
+                    nameLower.contains('starship') ||
+                    nameLower.contains('jet')) {
                   giftIcon = Icons.rocket_launch;
-                } else if (nameLower.contains('car') || nameLower.contains('exclusive') || nameLower.contains('cruise')) {
+                } else if (nameLower.contains('car') ||
+                    nameLower.contains('exclusive') ||
+                    nameLower.contains('cruise')) {
                   giftIcon = Icons.directions_car;
-                } else if (nameLower.contains('flower') || nameLower.contains('rose') || nameLower.contains('ring')) {
+                } else if (nameLower.contains('flower') ||
+                    nameLower.contains('rose') ||
+                    nameLower.contains('ring')) {
                   giftIcon = Icons.local_florist;
-                } else if (nameLower.contains('airplane') || nameLower.contains('air travel')) {
+                } else if (nameLower.contains('airplane') ||
+                    nameLower.contains('air travel')) {
                   giftIcon = Icons.airplanemode_active;
                 }
 
@@ -362,11 +405,13 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                     child: Opacity(
                       opacity: (1.0 - _animProgress.value).clamp(0.2, 1.0),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 28, vertical: 18),
                         decoration: BoxDecoration(
                           color: Colors.black.withOpacity(0.9),
                           borderRadius: BorderRadius.circular(30),
-                          border: Border.all(color: Colors.amberAccent, width: 2.5),
+                          border:
+                              Border.all(color: Colors.amberAccent, width: 2.5),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.amberAccent.withOpacity(0.8),
@@ -378,7 +423,8 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(giftIcon, color: Colors.amberAccent, size: 40),
+                            Icon(giftIcon,
+                                color: Colors.amberAccent, size: 40),
                             const SizedBox(width: 14),
                             Text(
                               activeGiftEffect!,
@@ -402,3 +448,4 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
     );
   }
 }
+
