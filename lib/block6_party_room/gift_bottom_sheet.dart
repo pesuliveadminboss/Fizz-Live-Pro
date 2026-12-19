@@ -14,11 +14,11 @@ class GiftBottomSheet extends StatefulWidget {
 
 class _GiftBottomSheetState extends State<GiftBottomSheet> {
   String selectedCategory = 'Hot';
-  Map<String, dynamic>? selectedGift;
+  Map? selectedGift;
   int selectedQuantity = 1;
   final int userDiamondBalance = 1710;
 
-  final Map<String, List>> giftCategories = {
+  final Map giftCategories = {
     'Hot': [
       {'name': 'Ferris Wheel', 'price': 277000},
       {'name': 'DJ music', 'price': 53500},
@@ -86,9 +86,11 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final gifts = giftCategories[selectedCategory] ?? [];
-    final int giftUnitPrice =
-        selectedGift != null ? (selectedGift!['price'] as int) : 0;
+    final rawGifts = giftCategories[selectedCategory];
+    final List gifts = rawGifts is List ? rawGifts : [];
+    final int giftUnitPrice = selectedGift != null
+        ? (int.tryParse('${selectedGift!['price'] ?? 0}') ?? 0)
+        : 0;
     final int totalRequiredDiamonds = giftUnitPrice * selectedQuantity;
 
     return Container(
@@ -107,13 +109,14 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: giftCategories.keys.map((category) {
-                bool isSelected = selectedCategory == category;
+                final String catName = '$category';
+                bool isSelected = selectedCategory == catName;
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: GestureDetector(
                     onTap: () {
                       setState(() {
-                        selectedCategory = category;
+                        selectedCategory = catName;
                         selectedGift = null;
                       });
                     },
@@ -121,7 +124,7 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          category,
+                          catName,
                           style: TextStyle(
                             color: isSelected ? Colors.white : Colors.white60,
                             fontWeight: isSelected
@@ -159,7 +162,8 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
               ),
               itemCount: gifts.length,
               itemBuilder: (context, index) {
-                final gift = gifts[index];
+                final Map gift = gifts[index] as Map;
+                final String giftName = '${gift['name'] ?? ''}';
                 bool isSelected = selectedGift?['name'] == gift['name'];
 
                 return GestureDetector(
@@ -188,7 +192,7 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                             color: Colors.amberAccent, size: 26),
                         const SizedBox(height: 6),
                         Text(
-                          gift['name'],
+                          giftName,
                           style: const TextStyle(
                               color: Colors.white, fontSize: 11),
                           overflow: TextOverflow.ellipsis,
@@ -279,7 +283,9 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                     if (selectedGift != null) {
                       if (userDiamondBalance >= totalRequiredDiamonds) {
                         widget.onSendGift(
-                            selectedGift!['name'], selectedQuantity);
+                          '${selectedGift!['name'] ?? ''}',
+                          selectedQuantity,
+                        );
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
