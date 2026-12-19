@@ -36,8 +36,7 @@ class PartyRoomScreen extends StatefulWidget {
 class _PartyRoomScreenState extends State<PartyRoomScreen> {
   final PageController _pageController = PageController();
 
-  // ரேண்டமாக ரூம்களை மாற்றுவதற்காக சில சாம்பிள் ஹோஸ்ட் மற்றும் தீம் டேட்டா
-  final List> _randomRoomsPool = [
+  final List _randomRoomsPool = [
     {"host": "Alsha Live", "theme": "Candy Fiesta", "id": "room_101"},
     {"host": "Priya Sharma", "theme": "Midnight Neon", "id": "room_102"},
     {"host": "Kavitha Raj", "theme": "Royal Palace", "id": "room_103"},
@@ -66,19 +65,22 @@ class _PartyRoomScreenState extends State<PartyRoomScreen> {
     super.dispose();
   }
 
-  // ஸ்க்ரோல் செய்யும்போது அடுத்த ரூம்காக ரேண்டமாக ஒரு ரூமைத் தேர்ந்தெடுக்கும் முறை
   void _loadRandomRoom(int index) {
     final random = Random();
-    List> availableRooms =
-        _randomRoomsPool.where((r) => r['host'] != currentHost).toList();
-    if (availableRooms.isEmpty) availableRooms = _randomRoomsPool;
-
-    final selected = availableRooms[random.nextInt(availableRooms.length)];
+    final List availableRooms = [];
+    for (var i = 0; i < _randomRoomsPool.length; i++) {
+      final r = _randomRoomsPool[i] as Map;
+      if ('${r['host']}' != currentHost) {
+        availableRooms.add(r);
+      }
+    }
+    final pool = availableRooms.isEmpty ? _randomRoomsPool : availableRooms;
+    final selected = pool[random.nextInt(pool.length)] as Map;
 
     setState(() {
-      currentHost = selected['host']!;
-      currentTheme = selected['theme']!;
-      currentRoomId = selected['id']!;
+      currentHost = '${selected['host']}';
+      currentTheme = '${selected['theme']}';
+      currentRoomId = '${selected['id']}';
     });
   }
 
@@ -104,7 +106,6 @@ class _PartyRoomScreenState extends State<PartyRoomScreen> {
   }
 }
 
-// தனிப்பட்ட ஒரு பார்ட்டி ரூம் இன்ஸ்டன்ஸ் (UI மற்றும் லாஜிக்)
 class SinglePartyRoomInstance extends StatefulWidget {
   final String hostName;
   final String selectedTheme;
@@ -136,7 +137,7 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
   String? activeGiftEffect;
   late AnimationController _animController;
 
-  final List> chatMessages = [
+  final List chatMessages = [
     {
       "user": "System",
       "text": "Welcome to Party Room! Keep it clean and respectful. 🎙️"
@@ -145,7 +146,7 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
     {"user": "System", "text": "Karthik Kumar joined the Party Ship 🚀"},
   ];
 
-  final List> roomViewers = [
+  final List roomViewers = [
     {"name": "Raj Shukla", "status": "Active Listener"},
     {"name": "Karthik Kumar", "status": "Active Listener"},
     {"name": "Priya Ramesh", "status": "Active Listener"},
@@ -203,6 +204,7 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
       intro: 'Welcome to my party room! Enjoy the music & vibes 🎉',
       language: 'Tamil / English',
     );
+
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -308,7 +310,6 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
             child: SafeArea(
               child: Column(
                 children: [
-                  // Top Header
                   Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -414,8 +415,6 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
                       ],
                     ),
                   ),
-
-                  // Voice Seats Grid (10 Seats)
                   Expanded(
                     flex: 4,
                     child: GridView.builder(
@@ -498,7 +497,6 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
                       },
                     ),
                   ),
-                  // Center Theme Graphic / Animation View
                   Expanded(
                     flex: 2,
                     child: Center(
@@ -528,8 +526,6 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
                       ),
                     ),
                   ),
-
-                  // Live Chat & Joining Scrollable Box
                   Container(
                     height: 100,
                     margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -543,7 +539,7 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
                       controller: _chatScrollController,
                       itemCount: chatMessages.length,
                       itemBuilder: (context, index) {
-                        final currentMsg = chatMessages[index];
+                        final currentMsg = chatMessages[index] as Map;
                         bool isSystem = currentMsg['user'] == "System";
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 3),
@@ -578,8 +574,6 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
                       },
                     ),
                   ),
-
-                  // Bottom Input & Toolbar
                   Padding(
                     padding: const EdgeInsets.all(12.0),
                     child: Row(
