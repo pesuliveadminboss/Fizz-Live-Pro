@@ -137,7 +137,11 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
             itemBuilder: (context, index) {
               final streamerItem = LiveStreamer.dummyStreamers[index];
               final rawViewers = _roomViewersMap[index];
-              final roomViewers = rawViewers is List ? rawViewers : [];
+              final List roomViewers = rawViewers is List ? rawViewers : [];
+              final List viewerNames = [];
+              for (var i = 0; i < roomViewers.length; i++) {
+                viewerNames.add('${roomViewers[i]}');
+              }
               final followNotifier = StreamerFollowManager().getFollowNotifier(streamerItem.name);
 
               return Stack(
@@ -173,7 +177,7 @@ class _LiveRoomScreenState extends State<LiveRoomScreen> with TickerProviderStat
                         );
                       },
                       viewerCount: roomViewers.length,
-                      viewersList: roomViewers.map((v) => '$v').toList(),
+                      viewersList: viewerNames.cast<String>(),
                     ),
                   ),
 
