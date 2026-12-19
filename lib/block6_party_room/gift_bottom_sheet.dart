@@ -18,7 +18,7 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
   int selectedQuantity = 1;
   final int userDiamondBalance = 1710;
 
-  final Map<String, List<Map<String, dynamic>>> giftCategories = {
+  final Map<String, List>> giftCategories = {
     'Hot': [
       {'name': 'Ferris Wheel', 'price': 277000},
       {'name': 'DJ music', 'price': 53500},
@@ -87,7 +87,8 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final gifts = giftCategories[selectedCategory] ?? [];
-    final int giftUnitPrice = selectedGift != null ? (selectedGift!['price'] as int) : 0;
+    final int giftUnitPrice =
+        selectedGift != null ? (selectedGift!['price'] as int) : 0;
     final int totalRequiredDiamonds = giftUnitPrice * selectedQuantity;
 
     return Container(
@@ -123,7 +124,9 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                           category,
                           style: TextStyle(
                             color: isSelected ? Colors.white : Colors.white60,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
                             fontSize: 15,
                           ),
                         ),
@@ -167,32 +170,42 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                   },
                   child: Container(
                     decoration: BoxDecoration(
-                      color: isSelected ? Colors.pinkAccent.withOpacity(0.25) : Colors.black.withOpacity(0.2),
+                      color: isSelected
+                          ? Colors.pinkAccent.withOpacity(0.25)
+                          : Colors.black.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isSelected ? Colors.pinkAccent : Colors.transparent,
+                        color: isSelected
+                            ? Colors.pinkAccent
+                            : Colors.transparent,
                         width: 1.5,
                       ),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.card_giftcard, color: Colors.amberAccent, size: 26),
+                        const Icon(Icons.card_giftcard,
+                            color: Colors.amberAccent, size: 26),
                         const SizedBox(height: 6),
                         Text(
                           gift['name'],
-                          style: const TextStyle(color: Colors.white, fontSize: 11),
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 11),
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.diamond, color: Colors.amber, size: 10),
+                            const Icon(Icons.diamond,
+                                color: Colors.amber, size: 10),
                             const SizedBox(width: 3),
                             Text(
                               '${gift['price']}',
-                              style: const TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                  color: Colors.amber,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -209,7 +222,8 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.black45,
                     borderRadius: BorderRadius.circular(16),
@@ -219,8 +233,13 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                     children: [
                       const Icon(Icons.diamond, color: Colors.amber, size: 16),
                       const SizedBox(width: 4),
-                      Text('$userDiamondBalance', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-                      const Icon(Icons.chevron_right, color: Colors.white70, size: 16),
+                      Text('$userDiamondBalance',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12)),
+                      const Icon(Icons.chevron_right,
+                          color: Colors.white70, size: 16),
                     ],
                   ),
                 ),
@@ -236,7 +255,8 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                       },
                       child: Container(
                         margin: const EdgeInsets.symmetric(horizontal: 2),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: isQtySelected ? Colors.white24 : Colors.white10,
                           borderRadius: BorderRadius.circular(14),
@@ -258,22 +278,26 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                   onTap: () {
                     if (selectedGift != null) {
                       if (userDiamondBalance >= totalRequiredDiamonds) {
-                        // 👉 இங்கே இருந்த Navigator.pop(context) நீக்கப்பட்டுவிட்டது. 
-                        // இது PartyRoomScreen-ல் உள்ள callback-ஆல் பாதுகாப்பாக நிர்வகிக்கப்படும்.
-                        widget.onSendGift(selectedGift!['name'], selectedQuantity);
+                        widget.onSendGift(
+                            selectedGift!['name'], selectedQuantity);
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Insufficient Diamonds!'), duration: Duration(seconds: 1)),
+                          const SnackBar(
+                              content: Text('Insufficient Diamonds!'),
+                              duration: Duration(seconds: 1)),
                         );
                       }
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please select a gift first!'), duration: Duration(seconds: 1)),
+                        const SnackBar(
+                            content: Text('Please select a gift first!'),
+                            duration: Duration(seconds: 1)),
                       );
                     }
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Colors.pinkAccent, Colors.purpleAccent],
@@ -281,7 +305,9 @@ class _GiftBottomSheetState extends State<GiftBottomSheet> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      totalRequiredDiamonds > 0 ? 'Send ($totalRequiredDiamonds)' : 'Send',
+                      totalRequiredDiamonds > 0
+                          ? 'Send ($totalRequiredDiamonds)'
+                          : 'Send',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
