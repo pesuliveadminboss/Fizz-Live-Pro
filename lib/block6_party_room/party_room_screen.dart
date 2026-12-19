@@ -36,7 +36,7 @@ class PartyRoomScreen extends StatefulWidget {
 class _PartyRoomScreenState extends State<PartyRoomScreen> {
   final PageController _pageController = PageController();
 
-  final List _randomRoomsPool = [
+  final _randomRoomsPool = [
     {"host": "Alsha Live", "theme": "Candy Fiesta", "id": "room_101"},
     {"host": "Priya Sharma", "theme": "Midnight Neon", "id": "room_102"},
     {"host": "Kavitha Raj", "theme": "Royal Palace", "id": "room_103"},
@@ -67,7 +67,7 @@ class _PartyRoomScreenState extends State<PartyRoomScreen> {
 
   void _loadRandomRoom(int index) {
     final random = Random();
-    final List availableRooms = [];
+    final availableRooms = [];
     for (var i = 0; i < _randomRoomsPool.length; i++) {
       final r = _randomRoomsPool[i] as Map;
       if ('${r['host']}' != currentHost) {
@@ -137,7 +137,7 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
   String? activeGiftEffect;
   late AnimationController _animController;
 
-  final List chatMessages = [
+  final chatMessages = [
     {
       "user": "System",
       "text": "Welcome to Party Room! Keep it clean and respectful. 🎙️"
@@ -146,7 +146,7 @@ class _SinglePartyRoomInstanceState extends State<SinglePartyRoomInstance>
     {"user": "System", "text": "Karthik Kumar joined the Party Ship 🚀"},
   ];
 
-  final List roomViewers = [
+  final roomViewers = [
     {"name": "Raj Shukla", "status": "Active Listener"},
     {"name": "Karthik Kumar", "status": "Active Listener"},
     {"name": "Priya Ramesh", "status": "Active Listener"},
